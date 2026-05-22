@@ -1,0 +1,48 @@
+{
+  "nav": {
+    "brand": "Brand",
+    "product": "Product",
+    "screens": "Screens",
+    "lang": "PT"
+  },
+  "hero": {
+    "eyebrow": "Case Study · App Design",
+    "title": "Jungle Berry",
+    "subtitle": "Made in Brazil",
+    "description": "A complete digital ecosystem for Brazil's largest açaí chain — from online ordering to loyalty programs, from in-store kiosks to franchisee dashboards.",
+    "cta_primary": "View screens",
+    "cta_secondary": "Brand identity"
+  },
+  "brand": {
+    "title": "Brand Identity",
+    "subtitle": "A brand born from the forest",
+    "description": "From the palette drawn from Amazonian nature to typefaces balancing modernity and human warmth, every design decision tells the story of Brazil's most authentic açaí.",
+    "palette_title": "Color Palette",
+    "typography_title": "Typography",
+    "logo_title": "Logo System"
+  },
+  "product": {
+    "title": "Product Architecture",
+    "subtitle": "Technology at the service of experience",
+    "description": "A modern, scalable stack built to handle thousands of simultaneous orders, real-time loyalty programs, and intelligent franchise management."
+  },
+  "screens": {
+    "title": "40 Designed Screens",
+    "subtitle": "Every flow, every detail",
+    "sections": {
+      "onboarding": "Onboarding & Authentication",
+      "home": "Home & Discovery",
+      "order": "Order & Customization",
+      "checkout": "Checkout & Payment",
+      "loyalty": "Loyalty & Points",
+      "tracking": "Tracking & Delivery",
+      "profile": "Profile & History",
+      "admin": "Admin Dashboard"
+    }
+  },
+  "footer": {
+    "made_with": "Designed with",
+    "in": "in Brazil",
+    "rights": "All rights reserved"
+  }
+}

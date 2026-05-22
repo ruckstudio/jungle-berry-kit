@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jungle Berry — UI Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; min-height: 100%; }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background: #1A0A08;
+    color: #F4E6C6;
+    overflow-x: hidden;
+  }
+
+  /* ── Layout ── */
+  .page { max-width: 1100px; margin: 0 auto; padding: 72px 48px 100px; }
+
+  /* ── Hero ── */
+  .hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 40px; margin-bottom: 72px; }
+  .hero-left { flex: 1; }
+  .hero-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: rgba(244,230,198,0.4); margin-bottom: 16px; }
+  .hero-title { font-size: 56px; font-weight: 800; line-height: 1.0; letter-spacing: -1px; color: #F4E6C6; margin-bottom: 6px; }
+  .hero-title sup { font-size: 22px; vertical-align: super; line-height: 0; margin-left: 2px; }
+  .hero-sub { font-size: 13px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: rgba(244,230,198,0.3); margin-bottom: 28px; }
+  .hero-desc { font-size: 16px; color: rgba(244,230,198,0.55); line-height: 1.7; max-width: 440px; }
+  .hero-stats { display: flex; gap: 32px; margin-top: 36px; }
+  .hero-stat-val { font-size: 36px; font-weight: 800; color: #CF603A; letter-spacing: -1px; line-height: 1; }
+  .hero-stat-lbl { font-size: 11px; font-weight: 600; color: rgba(244,230,198,0.35); letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; }
+
+  /* ── Logo card (right side of hero) ── */
+  .logo-card {
+    background: #fff;
+    padding: 32px 44px 28px;
+    display: flex; flex-direction: column; align-items: center;
+    flex-shrink: 0;
+  }
+  .logo-wordmark { font-size: 48px; font-weight: 800; color: #2B0D16; letter-spacing: -1px; line-height: 1; text-align: center; }
+  .logo-wordmark sup { font-size: 18px; font-weight: 700; vertical-align: super; line-height: 0; margin-left: 1px; }
+  .logo-divider { width: 100%; height: 1px; background: #EDE0D0; margin: 16px 0 13px; }
+  .logo-tagline { font-size: 10px; font-weight: 700; color: #511927; letter-spacing: 4px; text-transform: uppercase; }
+
+  /* ── Section title ── */
+  .section-title { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: rgba(244,230,198,0.3); margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(244,230,198,0.07); }
+
+  /* ── Palette ── */
+  .palette { display: flex; gap: 10px; margin-bottom: 64px; flex-wrap: wrap; }
+  .swatch { display: flex; flex-direction: column; gap: 8px; }
+  .swatch-color { width: 80px; height: 56px; border-radius: 10px; }
+  .swatch-name { font-size: 11px; font-weight: 700; color: rgba(244,230,198,0.5); }
+  .swatch-hex  { font-size: 10px; font-weight: 600; color: rgba(244,230,198,0.3); font-family: monospace; }
+
+  /* ── Type specimen ── */
+  .type-section { margin-bottom: 64px; }
+  .type-row { display: flex; align-items: baseline; gap: 20px; padding: 14px 0; border-bottom: 1px solid rgba(244,230,198,0.06); }
+  .type-meta { font-size: 11px; color: rgba(244,230,198,0.3); font-family: monospace; min-width: 140px; }
+  .type-sample { font-family: 'Plus Jakarta Sans', sans-serif; color: #F4E6C6; }
+
+  /* ── Screen index grid ── */
+  .screens-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 64px; }
+
+  .screen-card {
+    background: rgba(244,230,198,0.04);
+    border: 1px solid rgba(244,230,198,0.08);
+    border-radius: 16px;
+    padding: 20px 22px 18px;
+    cursor: pointer;
+    text-decoration: none;
+    display: block;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .screen-card:hover { background: rgba(244,230,198,0.07); border-color: rgba(207,96,58,0.35); transform: translateY(-2px); }
+
+  .screen-card-accent {
+    position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+    border-radius: 16px 0 0 16px;
+  }
+
+  .screen-card-num { font-size: 10px; font-weight: 700; color: rgba(244,230,198,0.25); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .screen-card-title { font-size: 16px; font-weight: 700; color: #F4E6C6; margin-bottom: 4px; }
+  .screen-card-file { font-size: 11px; font-family: monospace; color: rgba(244,230,198,0.3); margin-bottom: 12px; }
+  .screen-card-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .screen-pill { background: rgba(244,230,198,0.07); border-radius: 99px; padding: 3px 9px; font-size: 10px; font-weight: 600; color: rgba(244,230,198,0.45); white-space: nowrap; }
+  .screen-card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .screen-card-count { font-size: 11px; font-weight: 700; color: rgba(244,230,198,0.3); }
+  .screen-card-arrow { width: 28px; height: 28px; border-radius: 8px; background: rgba(207,96,58,0.15); display: flex; align-items: center; justify-content: center; }
+
+  /* ── Footer ── */
+  .footer { border-top: 1px solid rgba(244,230,198,0.07); padding-top: 32px; display: flex; align-items: center; justify-content: space-between; }
+  .footer-brand { font-size: 13px; font-weight: 700; color: rgba(244,230,198,0.3); }
+  .footer-meta  { font-size: 11px; color: rgba(244,230,198,0.2); font-family: monospace; }
+
+  /* Admin badge */
+  .admin-badge { display: inline-block; background: rgba(81,25,39,0.5); border: 1px solid rgba(145,41,66,0.3); border-radius: 99px; padding: 2px 8px; font-size: 10px; font-weight: 700; color: rgba(244,230,198,0.5); margin-left: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── Hero ── -->
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-eyebrow">UI Kit · v1.0 · 2025</div>
+      <div class="hero-title">Jungle<sup>®</sup><br>Berry</div>
+      <div class="hero-sub">Made in Brazil</div>
+      <div class="hero-desc">Kit completo de telas para o app de fidelidade e pedidos Jungle Berry — iOS, Android e Web (Nuxt 4 + Capacitor). Paleta oficial, tipografia e componentes prontos para handoff.</div>
+      <div class="hero-stats">
+        <div>
+          <div class="hero-stat-val">40</div>
+          <div class="hero-stat-lbl">Telas</div>
+        </div>
+        <div>
+          <div class="hero-stat-val">8</div>
+          <div class="hero-stat-lbl">Seções</div>
+        </div>
+        <div>
+          <div class="hero-stat-val">3</div>
+          <div class="hero-stat-lbl">Plataformas</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="logo-card">
+      <div class="logo-wordmark">Jungle<sup>®</sup><br>Berry</div>
+      <div class="logo-divider"></div>
+      <div class="logo-tagline">Made in Brazil</div>
+    </div>
+  </div>
+
+  <!-- ── Palette ── -->
+  <div class="section-title">Paleta oficial — Brandbook 2026</div>
+  <div class="palette">
+    <div class="swatch">
+      <div class="swatch-color" style="background:#2B0D16;"></div>
+      <div class="swatch-name">Dark Açaí</div>
+      <div class="swatch-hex">#2B0D16</div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background:#511927;"></div>
+      <div class="swatch-name">Médio Açaí</div>
+      <div class="swatch-hex">#511927</div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background:#912942;"></div>
+      <div class="swatch-name">Light Açaí</div>
+      <div class="swatch-hex">#912942</div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background:#F4E6C6; border: 1px solid rgba(255,255,255,0.1);"></div>
+      <div class="swatch-name">Sol</div>
+      <div class="swatch-hex">#F4E6C6</div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background:#69703D;"></div>
+      <div class="swatch-name">Floresta</div>
+      <div class="swatch-hex">#69703D</div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background:#CF603A;"></div>
+      <div class="swatch-name">Terra</div>
+      <div class="swatch-hex">#CF603A</div>
+    </div>
+  </div>
+
+  <!-- ── Typography ── -->
+  <div class="section-title">Tipografia — Plus Jakarta Sans</div>
+  <div class="type-section">
+    <div class="type-row">
+      <div class="type-meta">800 · 48px · −1px</div>
+      <div class="type-sample" style="font-size:48px;font-weight:800;letter-spacing:-1px;line-height:1;">Jungle Berry</div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">800 · 28px · −0.5px</div>
+      <div class="type-sample" style="font-size:28px;font-weight:800;letter-spacing:-0.5px;">Tigela Premium</div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">700 · 18px</div>
+      <div class="type-sample" style="font-size:18px;font-weight:700;">Personalizar pedido</div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">600 · 15px</div>
+      <div class="type-sample" style="font-size:15px;font-weight:600;color:rgba(244,230,198,0.65);">Granola · Leite condensado · Banana</div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">500 · 13px</div>
+      <div class="type-sample" style="font-size:13px;font-weight:500;color:rgba(244,230,198,0.4);">Válido até meia-noite · Todos os pedidos</div>
+    </div>
+    <div class="type-row">
+      <div class="type-meta">700 · 11px · 3px · UC</div>
+      <div class="type-sample" style="font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(244,230,198,0.35);">Oferta do dia</div>
+    </div>
+  </div>
+
+  <!-- ── Screen index ── -->
+  <div class="section-title">Índice de telas</div>
+  <div class="screens-grid">
+
+    <a href="1 - Onboarding & Autenticação.html" class="screen-card">
+      <div class="screen-card-accent" style="background:linear-gradient(#912942,#511927);"></div>
+      <div class="screen-card-num">Seção 1</div>
+      <div class="screen-card-title">Onboarding & Autenticação</div>
+      <div class="screen-card-file">1 - Onboarding & Autenticação.html</div>
+      <div class="screen-card-pills">
+        <span class="screen-pill">01 Splash</span>
+        <span class="screen-pill">02 Onboarding</span>
+        <span class="screen-pill">03 Login</span>
+        <span class="screen-pill">04 Cadastro</span>
+        <span class="screen-pill">05 Recuperar Senha</span>
+        <span class="screen-pill">06 Biometria</span>
+      </div>
+      <div class="screen-card-footer">
+        <div class="screen-card-count">6 telas · Público</div>
+        <div class="screen-card-arrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#CF603A" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </a>
+
+    <a href="2 - Tab Home.html" class="screen-card">
+      <div class="screen-card-accent" style="background:linear-gradient(#CF603A,#D97050);"></div>
+      <div class="screen-card-num">Seção 2</div>
+      <div class="screen-card-title">Tab Home</div>
+      <div class="screen-card-file">2 - Tab Home.html</div>
+      <div class="screen-card-pills">
+        <span class="screen-pill">07 Home — usuário ativo</span>
+        <span class="screen-pill">07b Home — novo usuário</span>
+      </div>
+      <div class="screen-card-footer">
+        <div class="screen-card-count">2 estados · Autenticado</div>
+        <div class="screen-card-arrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#CF603A" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </a>
+
+    <a href="3 - Fluxo de Pedido.html" class="screen-card">
+      <div class="screen-card-accent" style="background:linear-gradient(#D97050,#CF603A);"></div>
+      <div class="screen-card-num">Seção 3</div>
+      <div class="screen-card-title">Fluxo de Pedido</div>
+      <div class="screen-card-file">3 - Fluxo de Pedido.html</div>
+      <div class="screen-card-pills">
+        <span class="screen-pill">08 Seleção de Modo</span>
+        <span class="screen-pill">09 Lojas</span>
+        <span class="screen-pill">10 Endereço</span>
+        <span class="screen-pill">11 Cardápio</span>
+        <span class="screen-pill">12 Produto</span>
+        <span class="screen-pill">13 Sacola</span>
+        <span class="screen-pill">14 Pagamento</span>
+        <span class="screen-pill">15 Confirmação</span>
+        <span class="screen-pill">16 Tracking</span>
+        <span class="screen-pill">17 PIX QR</span>
+      </div>
+      <div class="screen-card-footer">
+        <div class="screen-card-count">10 telas · Caminho crítico</div>
+        <div class="screen-card-arrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#CF603A" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </a>
+
+    <a href="4 - Tab Cupons.html" class="screen-card">
+      <div class="screen-card-accent" style="background:linear-gradient(#69703D,#4A5020);"></div>
+      <div class="screen-card-num">Seção 4</div>
+      <div class="screen-card-title">Tab Cupons</div>
+      <div class="screen-card-file">4 - Tab Cupons.html</div>
+      <div class="screen-card-pills">
+        <span class="screen-pill">18 Carteira de Cupons</span>
+        <span class="screen-pill">19 Detalhe do Cupom</span>
+      </div>
+      <div class="screen-card-footer">
+        <div class="screen-card-count">2 telas · Autenticado</div>
+        <div class="screen-card-arrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#CF603A" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </a>
+
+    <a href="5 - Tab Clube.html" class="screen-card">
+      <div class="screen-card-accent" style="background:linear-gradient(#D4A017,#B88A10);"></div>
+      <div class="screen-card-num">Seção 5</div>
+      <div class="screen-card-title">Tab Clube (Fidelidade)</div>
+      <div class="screen-card-file">5 - Tab Clube.html</div>
+      <div class="screen-card-pills">
+        <span class="screen-pill">20 Dashboard</span>
+        <span class="screen-pill">21 Extrato</span>
+        <span class="screen-pill">22 Catálogo Resgate</span>
+        <span class="screen-pill">23 Conquistas</span>
+        <span class="screen-pill">24 Cupons Exclusivos</span>
+      </div>
+      <div class="screen-card-footer">
+        <div class="screen-card-count">5 telas · Autenticado</div>
+        <div class="screen-card-arrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#CF603A" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </a>
+
+    <a href="6 - Tab Perfil.html" class="screen-card">
+      <div class="screen-card-accent" style="background:linear-gradient(#511927,#2B0D16);"></div>
+      <div class="screen-card-num">Seção 6</div>
+      <div class="screen-card-title">Tab Perfil</div>
+      <div class="screen-card-file">6 - Tab Perfil.html</div>
+      <div class="screen-card-pills">
+        <span class="screen-pill">25 Perfil</span>
+        <span class="screen-pill">26 Dados Pessoais</span>
+        <span class="screen-pill">27 Endereços</span>
+        <span class="screen-pill">28 Meus Pedidos</span>
+        <span class="screen-pill">29 Notificações</span>
+        <span class="screen-pill">30 Fale Conosco</span>
+        <span class="screen-pill">31 FAQ / Termos</span>
+      </div>
+      <div class="screen-card-footer">
+        <div class="screen-card-count">7 telas · Autenticado</div>
+        <div class="screen-card-arrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#CF603A" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </a>
+
+    <a href="7 - Geolocalização.html" class="screen-card">
+      <div class="screen-card-accent" style="background:linear-gradient(#69703D,#CF603A);"></div>
+      <div class="screen-card-num">Seção 7</div>
+      <div class="screen-card-title">Geolocalização</div>
+      <div class="screen-card-file">7 - Geolocalização.html</div>
+      <div class="screen-card-pills">
+        <span class="screen-pill">32 Mapa de Lojas</span>
+        <span class="screen-pill">33 Detalhe da Loja</span>
+      </div>
+      <div class="screen-card-footer">
+        <div class="screen-card-count">2 telas · Público</div>
+        <div class="screen-card-arrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#CF603A" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </a>
+
+    <a href="8 - Painel Admin.html" class="screen-card">
+      <div class="screen-card-accent" style="background:linear-gradient(#912942,#CF603A);"></div>
+      <div class="screen-card-num">Seção 8 <span class="admin-badge">Desktop</span></div>
+      <div class="screen-card-title">Painel Admin</div>
+      <div class="screen-card-file">8 - Painel Admin.html</div>
+      <div class="screen-card-pills">
+        <span class="screen-pill">34 Dashboard</span>
+        <span class="screen-pill">35 Lojas</span>
+        <span class="screen-pill">36 Cardápio</span>
+        <span class="screen-pill">37 Cupons</span>
+        <span class="screen-pill">38 Banners</span>
+        <span class="screen-pill">39 Operação</span>
+        <span class="screen-pill">40 Relatórios</span>
+      </div>
+      <div class="screen-card-footer">
+        <div class="screen-card-count">7 telas · Admin · 1440×900</div>
+        <div class="screen-card-arrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#CF603A" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- ── Footer ── -->
+  <div class="footer">
+    <div class="footer-brand">Jungle Berry® · UI Kit · v1.0</div>
+    <div class="footer-meta">Plus Jakarta Sans · Nuxt 4 + Capacitor · NestJS · PIX</div>
+  </div>
+
+</div>
+</body>
+</html>

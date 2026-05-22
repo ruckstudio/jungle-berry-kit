@@ -1,0 +1,48 @@
+{
+  "nav": {
+    "brand": "Identidade",
+    "product": "Produto",
+    "screens": "Telas",
+    "lang": "EN"
+  },
+  "hero": {
+    "eyebrow": "Case Study · Design de App",
+    "title": "Jungle Berry",
+    "subtitle": "Made in Brazil",
+    "description": "Um ecossistema digital completo para a maior rede de açaí do Brasil — do pedido online à fidelização, do totem no ponto de venda ao painel do franqueado.",
+    "cta_primary": "Ver as telas",
+    "cta_secondary": "Identidade visual"
+  },
+  "brand": {
+    "title": "Identidade Visual",
+    "subtitle": "Uma marca que nasce da floresta",
+    "description": "Da paleta extraída da natureza amazônica às tipografias que equilibram modernidade e calor humano, cada decisão de design conta a história do açaí mais autêntico do Brasil.",
+    "palette_title": "Paleta de Cores",
+    "typography_title": "Tipografia",
+    "logo_title": "Sistema de Logo"
+  },
+  "product": {
+    "title": "Arquitetura do Produto",
+    "subtitle": "Tecnologia a serviço da experiência",
+    "description": "Stack moderna e escalável construída para suportar milhares de pedidos simultâneos, programa de fidelidade em tempo real e gestão inteligente de franquias."
+  },
+  "screens": {
+    "title": "40 Telas Projetadas",
+    "subtitle": "Cada fluxo, cada detalhe",
+    "sections": {
+      "onboarding": "Onboarding & Autenticação",
+      "home": "Home & Descoberta",
+      "order": "Pedido & Personalização",
+      "checkout": "Checkout & Pagamento",
+      "loyalty": "Fidelidade & Pontos",
+      "tracking": "Rastreio & Entrega",
+      "profile": "Perfil & Histórico",
+      "admin": "Painel Admin"
+    }
+  },
+  "footer": {
+    "made_with": "Projetado com",
+    "in": "no Brasil",
+    "rights": "Todos os direitos reservados"
+  }
+}

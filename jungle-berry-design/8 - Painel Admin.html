@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jungle Berry — Painel Admin · Parte 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { background: #110608; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 99px; }
+  .canvas-bg-label { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.22); letter-spacing: 2px; text-transform: uppercase; pointer-events: none; white-space: nowrap; z-index: 999; }
+  .canvas-wrapper { display: flex; align-items: flex-start; gap: 32px; padding: 64px 60px 80px; overflow: auto; width: 100%; height: 100%; cursor: grab; user-select: none; }
+  .canvas-wrapper:active { cursor: grabbing; }
+  .screen-col { display: flex; flex-direction: column; align-items: center; gap: 14px; flex-shrink: 0; }
+  .screen-label { background: rgba(145,41,66,0.22); border: 1px solid rgba(145,41,66,0.35); border-radius: 99px; padding: 5px 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.65); letter-spacing: 0.3px; white-space: nowrap; }
+
+  /* Browser window chrome */
+  .browser-chrome {
+    width: 792px; /* 1440 × 0.55 */
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 40px 80px rgba(0,0,0,0.7);
+  }
+  .browser-titlebar {
+    height: 38px; background: #2A2A2A;
+    display: flex; align-items: center; padding: 0 14px; gap: 8px;
+  }
+  .browser-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .browser-url {
+    flex: 1; margin: 0 12px; height: 22px; background: rgba(255,255,255,0.08);
+    border-radius: 4px; display: flex; align-items: center; padding: 0 10px;
+  }
+  .browser-url-text { font-family: monospace; font-size: 11px; color: rgba(255,255,255,0.45); }
+
+  /* Admin screen scaler */
+  .admin-scaler {
+    width: 792px;
+    height: 495px; /* 900 × 0.55 */
+    overflow: hidden;
+    position: relative;
+  }
+  .admin-screen {
+    width: 1440px;
+    height: 900px;
+    transform: scale(0.55);
+    transform-origin: top left;
+    position: absolute;
+    top: 0; left: 0;
+    display: flex;
+    overflow: hidden;
+  }
+</style>
+</head>
+<body>
+<div class="canvas-bg-label">Jungle Berry · Painel Admin · Telas 34–40</div>
+<div class="canvas-wrapper" id="canvas"></div>
+
+<script type="text/babel">
+
+// ─── Admin Design System ──────────────────────────────────────
+const A = {
+  sidebar:    '#2B0D16',
+  sidebarHov: '#3D1520',
+  sidebarAct: '#511927',
+  sidebarText:'rgba(244,230,198,0.65)',
+  sidebarActT:'#F4E6C6',
+  topbar:     '#FFFFFF',
+  bg:         '#F5F2EE',
+  surface:    '#FFFFFF',
+  border:     '#E8E0D8',
+  primary:    '#CF603A',
+  primaryHov: '#B85030',
+  success:    '#69703D',
+  danger:     '#C0392B',
+  warning:    '#D4A017',
+  textH:      '#2B0D16',
+  textB:      '#5A3A30',
+  textM:      '#9A8070',
+  kpi1:       '#CF603A',
+  kpi2:       '#511927',
+  kpi3:       '#69703D',
+  kpi4:       '#D4A017',
+};
+const F = "'Plus Jakarta Sans', system-ui, sans-serif";
+
+// ─── Lucide Icon Helper ───────────────────────────────────────
+function Icon({ name, size=16, color='currentColor', strokeWidth=1.8 }) {
+  const icons = {
+    'bar-chart-2':    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><polyline points="18 20 18 10"/><polyline points="12 20 12 4"/><polyline points="6 20 6 14"/></svg>,
+    'building-2':     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>,
+    'utensils':       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>,
+    'tag':            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>,
+    'image':          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.83 0L6 21"/></svg>,
+    'zap':            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14Z"/></svg>,
+    'trending-up':    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
+    'alert-triangle': <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>,
+    'clock':          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+    'check-circle':   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>,
+    'shopping-cart':  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>,
+    'banknote':       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>,
+    'target':         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>,
+    'user':           <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+    'bell':           <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>,
+    'download':       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>,
+    'lightbulb':      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>,
+    'mouse-pointer-click': <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="m9 9 5 12 1.8-5.2L21 14Z"/><path d="M7.2 2.2 8 5.1"/><path d="m5.1 8-2.9-.8"/><path d="M14 4.1 12 6"/><path d="m6 12-1.9 2"/></svg>,
+  };
+  return icons[name] || null;
+}
+
+
+
+// ─── Shared: Sidebar ─────────────────────────────────────────
+function Sidebar({ active }) {
+  const navItems = [
+    { id:'dashboard', label:'Dashboard',  icon:<Icon name='bar-chart-2' size={16} /> },
+    { id:'lojas',     label:'Lojas',      icon:<Icon name='building-2' size={16} /> },
+    { id:'cardapio',  label:'Cardápio',   icon:<Icon name='utensils' size={16} /> },
+    { id:'cupons',    label:'Cupons',     icon:<Icon name='tag' size={16} /> },
+    { id:'banners',   label:'Banners',    icon:<Icon name='image' size={16} /> },
+    { id:'operacao',  label:'Operação',   icon:<Icon name='zap' size={16} /> },
+    { id:'relatorios',label:'Relatórios', icon:<Icon name='trending-up' size={16} /> },
+  ];
+  return (
+    <div style={{ width:240, height:900, background:A.sidebar, display:'flex', flexDirection:'column', flexShrink:0 }}>
+      {/* Brand */}
+      <div style={{ padding:'24px 20px 20px', borderBottom:'1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ fontFamily:F, fontWeight:800, fontSize:18, color:'#F4E6C6', letterSpacing:-0.3 }}>Jungle Berry</div>
+        <div style={{ fontFamily:F, fontSize:11, color:'rgba(244,230,198,0.4)', letterSpacing:2, textTransform:'uppercase', marginTop:2 }}>Admin Panel</div>
+      </div>
+
+      {/* Nav */}
+      <nav style={{ flex:1, padding:'16px 12px', display:'flex', flexDirection:'column', gap:2 }}>
+        {navItems.map(item => {
+          const isActive = item.id === active;
+          return (
+            <div key={item.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:8, background: isActive ? A.sidebarAct : 'transparent', cursor:'pointer', transition:'background 0.15s' }}>
+              <span style={{ fontSize:16 }}>{item.icon}</span>
+              <span style={{ fontFamily:F, fontSize:13, fontWeight: isActive ? 700 : 500, color: isActive ? A.sidebarActT : A.sidebarText }}>{item.label}</span>
+              {isActive && <div style={{ marginLeft:'auto', width:4, height:4, borderRadius:'50%', background:'#CF603A' }} />}
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Admin user */}
+      <div style={{ padding:'16px 20px', borderTop:'1px solid rgba(255,255,255,0.08)', display:'flex', alignItems:'center', gap:10 }}>
+        <div style={{ width:32, height:32, borderRadius:'50%', background:'#912942', display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:12, color:'#F4E6C6' }}>AD</span>
+        </div>
+        <div>
+          <div style={{ fontFamily:F, fontSize:12, fontWeight:700, color:'rgba(244,230,198,0.9)' }}>Admin</div>
+          <div style={{ fontFamily:F, fontSize:10, color:'rgba(244,230,198,0.4)' }}>admin@jungleberry.com.br</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Shared: Topbar ───────────────────────────────────────────
+function Topbar({ title, breadcrumb, action }) {
+  return (
+    <div style={{ height:64, background:A.topbar, borderBottom:`1px solid ${A.border}`, display:'flex', alignItems:'center', padding:'0 28px', gap:16, flexShrink:0 }}>
+      <div style={{ flex:1 }}>
+        <div style={{ fontFamily:F, fontWeight:800, fontSize:18, color:A.textH }}>{title}</div>
+        {breadcrumb && <div style={{ fontFamily:F, fontSize:12, color:A.textM, marginTop:1 }}>{breadcrumb}</div>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+// ─── Shared: KPI Card ─────────────────────────────────────────
+function KPICard({ label, value, sub, color, delta, icon }) {
+  const up = delta && delta.startsWith('+');
+  return (
+    <div style={{ background:A.surface, borderRadius:12, padding:'20px 22px', border:`1px solid ${A.border}`, flex:1 }}>
+      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:12 }}>
+        <span style={{ fontFamily:F, fontSize:13, color:A.textM, fontWeight:500 }}>{label}</span>
+        <div style={{ width:36, height:36, borderRadius:10, background:`${color}18`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:18 }}>{icon}</div>
+      </div>
+      <div style={{ fontFamily:F, fontWeight:800, fontSize:28, color:A.textH, marginBottom:6, letterSpacing:-0.5 }}>{value}</div>
+      {(sub || delta) && (
+        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+          {delta && <span style={{ fontFamily:F, fontSize:12, fontWeight:700, color: up ? A.success : A.danger }}>{delta}</span>}
+          {sub && <span style={{ fontFamily:F, fontSize:12, color:A.textM }}>{sub}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Shared: Table ────────────────────────────────────────────
+function Table({ headers, rows, style={} }) {
+  return (
+    <div style={{ overflow:'hidden', borderRadius:10, border:`1px solid ${A.border}`, ...style }}>
+      <table style={{ width:'100%', borderCollapse:'collapse', fontFamily:F }}>
+        <thead>
+          <tr style={{ background:'#F8F4F0' }}>
+            {headers.map((h, i) => (
+              <th key={i} style={{ padding:'11px 16px', textAlign:'left', fontFamily:F, fontSize:11, fontWeight:700, color:A.textM, textTransform:'uppercase', letterSpacing:0.5, borderBottom:`1px solid ${A.border}`, whiteSpace:'nowrap' }}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, ri) => (
+            <tr key={ri} style={{ borderBottom: ri < rows.length-1 ? `1px solid ${A.border}` : 'none', background: ri%2===1 ? '#FBF8F5' : A.surface }}>
+              {row.map((cell, ci) => (
+                <td key={ci} style={{ padding:'12px 16px', fontSize:13, color:A.textB, verticalAlign:'middle' }}>{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ─── Shared: Badge ────────────────────────────────────────────
+function Badge({ label, color='green' }) {
+  const cfg = {
+    green: { bg:'#E8EDD4', text:A.success },
+    red:   { bg:'#FFF0EE', text:A.danger },
+    amber: { bg:'#FFF8E0', text:'#8A6010' },
+    gray:  { bg:'#F0EDE8', text:A.textM },
+  };
+  const c = cfg[color] || cfg.green;
+  return <span style={{ display:'inline-block', background:c.bg, color:c.text, borderRadius:99, padding:'3px 10px', fontFamily:F, fontSize:11, fontWeight:700 }}>{label}</span>;
+}
+
+// ─── Shared: Toggle ───────────────────────────────────────────
+function Toggle({ on, small=false }) {
+  const w = small ? 34 : 40, h = small ? 20 : 24;
+  return (
+    <div style={{ width:w, height:h, borderRadius:99, background: on ? A.success : A.border, position:'relative', cursor:'pointer', transition:'background 0.2s', flexShrink:0 }}>
+      <div style={{ position:'absolute', top:3, left: on ? w-h+3 : 3, width:h-6, height:h-6, borderRadius:'50%', background:'#fff', boxShadow:'0 1px 3px rgba(0,0,0,0.2)', transition:'left 0.2s' }} />
+    </div>
+  );
+}
+
+// ─── Shared: Action Buttons ───────────────────────────────────
+function Btn({ label, variant='primary', small=false }) {
+  const styles = {
+    primary: { bg:A.primary, text:'#fff', border:'none' },
+    ghost:   { bg:'transparent', text:A.primary, border:`1.5px solid ${A.primary}` },
+    danger:  { bg:'transparent', text:A.danger, border:`1.5px solid ${A.danger}` },
+    outline: { bg:'transparent', text:A.textB, border:`1.5px solid ${A.border}` },
+  };
+  const s = styles[variant] || styles.primary;
+  return (
+    <div style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', padding: small ? '6px 12px' : '9px 18px', borderRadius:8, background:s.bg, border:s.border||'none', cursor:'pointer', fontFamily:F, fontSize: small ? 12 : 13, fontWeight:700, color:s.text, whiteSpace:'nowrap' }}>
+      {label}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 34 · DASHBOARD OPERACIONAL
+// ═══════════════════════════════════════════════════════════════
+function Screen34Dashboard() {
+  // Hourly order data (6h to 22h)
+  const hourlyData = [2, 5, 12, 18, 22, 28, 35, 30, 25, 32, 40, 45, 38, 28, 20, 12, 6];
+  const hours = ['06h','07h','08h','09h','10h','11h','12h','13h','14h','15h','16h','17h','18h','19h','20h','21h','22h'];
+  const maxVal = Math.max(...hourlyData);
+
+  const liveOrders = [
+    ['Pinheiros',    <Badge label="Aberta" color="green"/>, '4', '3', '1', 'R$ 1.240,50', <div style={{display:'flex',gap:6}}><Btn label="Ver" variant="outline" small/></div>],
+    ['Jardins',      <Badge label="Aberta" color="green"/>, '2', '3', '0', 'R$ 890,00',   <div style={{display:'flex',gap:6}}><Btn label="Ver" variant="outline" small/></div>],
+    ['V. Madalena',  <Badge label="Aberta" color="green"/>, '6', '1', '2', 'R$ 1.640,80', <div style={{display:'flex',gap:6}}><Btn label="Ver" variant="outline" small/></div>],
+    ['Moema',        <Badge label="Fechada" color="gray"/>, '0', '0', '0', '—',            <div style={{display:'flex',gap:6}}><Btn label="Ver" variant="outline" small/></div>],
+  ];
+
+  const alerts = [
+    { color: A.danger,  icon:<Icon name='alert-triangle' size={14} color={A.danger} />, text:'Jungle Berry Jardins: estoque de granola baixo' },
+    { color: A.warning, icon:<Icon name='clock' size={14} color={A.warning} />, text:'Pedido #4903 (Pinheiros) aguardando confirmação há 4 min' },
+    { color: A.success, icon:<Icon name='check-circle' size={14} color={A.success} />, text:'Campanha "2x Pontos" ativa · 142 pedidos elegíveis hoje' },
+  ];
+
+  return (
+    <div style={{ flex:1, height:900, display:'flex', flexDirection:'column', background:A.bg, overflow:'hidden' }}>
+      <Topbar title="Dashboard Operacional" breadcrumb="Visão em tempo real · 22 maio 2025 · 09:41" action={
+        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+          <div style={{ width:8, height:8, borderRadius:'50%', background:A.success }} />
+          <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:A.success }}>Ao vivo</span>
+        </div>
+      } />
+
+      <div style={{ flex:1, overflowY:'auto', padding:'24px 28px', display:'flex', flexDirection:'column', gap:20 }}>
+
+        {/* KPI Row */}
+        <div style={{ display:'flex', gap:16 }}>
+          <KPICard label="Pedidos hoje"    value="142"     sub="vs. ontem"     delta="+18%"  color={A.kpi1} icon={<Icon name="shopping-cart" size={18} />} />
+          <KPICard label="Faturamento"     value="R$ 5.840" sub="vs. ontem"    delta="+12%"  color={A.kpi2} icon={<Icon name="banknote" size={18} />} />
+          <KPICard label="Ticket médio"    value="R$ 41,10" sub="meta R$ 38"   delta="+8%"   color={A.kpi3} icon={<Icon name="target" size={18} />} />
+          <KPICard label="Novos clientes"  value="23"       sub="cadastros hoje" delta="+5"  color={A.kpi4} icon={<Icon name="user" size={18} />} />
+        </div>
+
+        {/* Live orders + Alerts */}
+        <div style={{ display:'flex', gap:16 }}>
+          {/* Live orders table */}
+          <div style={{ flex:1.5 }}>
+            <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH, marginBottom:12 }}>Pedidos em andamento por loja</div>
+            <Table
+              headers={['Loja','Status','Recebidos','Em preparo','Prontos','Faturamento','']}
+              rows={liveOrders}
+            />
+          </div>
+
+          {/* Alerts */}
+          <div style={{ width:280, flexShrink:0 }}>
+            <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH, marginBottom:12 }}>Alertas operacionais</div>
+            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+              {alerts.map((a, i) => (
+                <div key={i} style={{ background:A.surface, borderRadius:10, padding:'12px 14px', border:`1px solid ${A.border}`, display:'flex', gap:10, alignItems:'flex-start' }}>
+                  <span style={{ fontSize:14, flexShrink:0 }}>{a.icon}</span>
+                  <span style={{ fontFamily:F, fontSize:12, color:A.textB, lineHeight:1.5 }}>{a.text}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Volume chart */}
+        <div style={{ background:A.surface, borderRadius:12, padding:'20px 24px', border:`1px solid ${A.border}` }}>
+          <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH, marginBottom:16 }}>Volume de pedidos por hora (hoje)</div>
+          <div style={{ display:'flex', alignItems:'flex-end', gap:10, height:120 }}>
+            {hourlyData.map((val, i) => (
+              <div key={i} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:4 }}>
+                <div style={{ width:'100%', height: (val/maxVal)*100, background: val===maxVal ? A.primary : `${A.primary}55`, borderRadius:'4px 4px 0 0', transition:'height 0.3s', minHeight:4 }} />
+                <span style={{ fontFamily:F, fontSize:9, color:A.textM, whiteSpace:'nowrap' }}>{hours[i]}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ display:'flex', alignItems:'center', gap:16, marginTop:12 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+              <div style={{ width:10, height:10, borderRadius:2, background:A.primary }} />
+              <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>Pico: 17h (45 pedidos)</span>
+            </div>
+            <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+              <div style={{ width:10, height:10, borderRadius:2, background:`${A.primary}55` }} />
+              <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>Total acumulado: 368 pedidos</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 35 · GESTÃO DE LOJAS
+// ═══════════════════════════════════════════════════════════════
+function Screen35Lojas() {
+  const [editPanel, setEditPanel] = React.useState(true); // show edit panel by default
+
+  const stores = [
+    { name:'Jungle Berry Pinheiros',    cnpj:'12.345.678/0001-01', radius:5.0,  open:true,  orders:9,  status:'Ativa'   },
+    { name:'Jungle Berry Jardins',      cnpj:'12.345.678/0002-02', radius:4.5,  open:true,  orders:5,  status:'Ativa'   },
+    { name:'Jungle Berry V. Madalena',  cnpj:'12.345.678/0003-03', radius:3.5,  open:true,  orders:9,  status:'Ativa'   },
+    { name:'Jungle Berry Moema',        cnpj:'12.345.678/0004-04', radius:4.0,  open:false, orders:0,  status:'Inativa' },
+    { name:'Jungle Berry Itaim Bibi',   cnpj:'12.345.678/0005-05', radius:5.0,  open:true,  orders:3,  status:'Ativa'   },
+  ];
+
+  const rows = stores.map((s, i) => [
+    <div>
+      <div style={{ fontFamily:F, fontWeight:700, fontSize:13, color:A.textH }}>{s.name}</div>
+      <div style={{ fontFamily:F, fontSize:11, color:A.textM }}>{s.cnpj}</div>
+    </div>,
+    <Toggle on={s.open} />,
+    <Badge label={s.status} color={s.open ? 'green' : 'gray'} />,
+    <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:A.textB }}>{s.radius} km</span>,
+    s.open ? <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color: s.orders>5 ? A.primary : A.textB }}>{s.orders} pedidos</span> : <span style={{ color:A.textM }}>—</span>,
+    <div style={{ display:'flex', gap:6 }}>
+      <Btn label="Editar" variant="outline" small />
+      <Btn label={s.open ? 'Desativar' : 'Ativar'} variant={s.open ? 'danger' : 'ghost'} small />
+    </div>,
+  ]);
+
+  return (
+    <div style={{ flex:1, height:900, display:'flex', flexDirection:'column', background:A.bg, overflow:'hidden' }}>
+      <Topbar title="Gestão de Lojas" breadcrumb="5 unidades cadastradas" action={
+        <Btn label="+ Nova loja" variant="primary" />
+      } />
+
+      <div style={{ flex:1, display:'flex', overflow:'hidden' }}>
+        {/* Main table */}
+        <div style={{ flex:1, overflowY:'auto', padding:'24px 28px', display:'flex', flexDirection:'column', gap:16 }}>
+          {/* Search + filters */}
+          <div style={{ display:'flex', gap:12, alignItems:'center' }}>
+            <div style={{ flex:1, background:A.surface, border:`1.5px solid ${A.border}`, borderRadius:8, padding:'9px 14px', display:'flex', alignItems:'center', gap:8 }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={A.textM} strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <span style={{ fontFamily:F, fontSize:13, color:A.textM }}>Buscar loja...</span>
+            </div>
+            <div style={{ display:'flex', gap:8 }}>
+              <Btn label="Todas" variant="primary" small />
+              <Btn label="Ativas" variant="outline" small />
+              <Btn label="Inativas" variant="outline" small />
+            </div>
+          </div>
+
+          <Table
+            headers={['Loja / CNPJ', 'Aberta agora', 'Status', 'Raio entrega', 'Pedidos ativos', 'Ações']}
+            rows={rows}
+          />
+        </div>
+
+        {/* Edit panel */}
+        {editPanel && (
+          <div style={{ width:340, background:A.surface, borderLeft:`1px solid ${A.border}`, display:'flex', flexDirection:'column', flexShrink:0 }}>
+            <div style={{ padding:'18px 20px 14px', borderBottom:`1px solid ${A.border}`, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+              <span style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH }}>Editar loja</span>
+              <div onClick={() => setEditPanel(false)} style={{ cursor:'pointer', color:A.textM }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </div>
+            </div>
+            <div style={{ flex:1, overflowY:'auto', padding:'16px 20px', display:'flex', flexDirection:'column', gap:14 }}>
+              <div style={{ fontFamily:F, fontWeight:700, fontSize:13, color:A.textH, marginBottom:-4 }}>Jungle Berry Pinheiros</div>
+
+              {[['Nome da loja','Jungle Berry Pinheiros'],['CNPJ','12.345.678/0001-01'],['Telefone','(11) 3456-7890'],['Endereço','Rua dos Pinheiros, 488'],['Bairro','Pinheiros'],['CEP','05422-000']].map(([l,v],i) => (
+                <div key={i}>
+                  <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:4 }}>{l}</label>
+                  <div style={{ background:A.bg, border:`1.5px solid ${A.border}`, borderRadius:8, padding:'9px 12px', fontFamily:F, fontSize:13, color:A.textB }}>{v}</div>
+                </div>
+              ))}
+
+              <div>
+                <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:4 }}>Raio de entrega (km)</label>
+                <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                  <input type="range" min="1" max="10" defaultValue="5" style={{ flex:1, accentColor:A.primary }} />
+                  <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color:A.primary, minWidth:40 }}>5,0 km</span>
+                </div>
+              </div>
+
+              <div style={{ display:'flex', gap:8 }}>
+                <div style={{ flex:1 }}>
+                  <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:4 }}>Aceita pgto. entrega</label>
+                  <div style={{ display:'flex', alignItems:'center', gap:8 }}><Toggle on={true} /><span style={{ fontFamily:F, fontSize:12, color:A.textB }}>Sim</span></div>
+                </div>
+                <div style={{ flex:1 }}>
+                  <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:4 }}>Delivery ativo</label>
+                  <div style={{ display:'flex', alignItems:'center', gap:8 }}><Toggle on={true} /><span style={{ fontFamily:F, fontSize:12, color:A.textB }}>Sim</span></div>
+                </div>
+              </div>
+            </div>
+            <div style={{ padding:'14px 20px', borderTop:`1px solid ${A.border}`, display:'flex', gap:10 }}>
+              <Btn label="Cancelar" variant="outline" />
+              <div style={{ flex:1 }}><Btn label="Salvar alterações" variant="primary" /></div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 36 · GESTÃO DE CARDÁPIO
+// ═══════════════════════════════════════════════════════════════
+function Screen36Cardapio() {
+  const [cat, setCat] = React.useState('Tigelas');
+  const [editProduct, setEditProduct] = React.useState(true);
+
+  const categories = ['Tigelas','Smoothies','Combos','Bebidas','Toppings'];
+  const products = {
+    Tigelas: [
+      { name:'Tigela Tradicional', price:'R$ 24,90', status:true,  stores:'Todas' },
+      { name:'Tigela Premium',     price:'R$ 32,90', status:true,  stores:'Todas' },
+      { name:'Tigela XL',          price:'R$ 42,90', status:true,  stores:'Todas' },
+      { name:'Tigela Tropical',    price:'R$ 29,90', status:false, stores:'Pinheiros, Jardins' },
+    ],
+    Smoothies: [
+      { name:'Smoothie Açaí',  price:'R$ 18,90', status:true, stores:'Todas' },
+      { name:'Smoothie Power', price:'R$ 24,90', status:true, stores:'Todas' },
+    ],
+    Combos:   [{ name:'Combo Duplo', price:'R$ 44,90', status:true, stores:'Todas' }],
+    Bebidas:  [{ name:'Água mineral', price:'R$ 5,00', status:true, stores:'Todas'},{name:'Suco natural',price:'R$ 9,90',status:true,stores:'Todas'}],
+    Toppings: [{ name:'Granola', price:'R$ 3,00', status:true, stores:'Todas'},{name:'Leite condensado',price:'R$ 2,00',status:true,stores:'Todas'}],
+  };
+
+  const list = products[cat] || [];
+
+  return (
+    <div style={{ flex:1, height:900, display:'flex', flexDirection:'column', background:A.bg, overflow:'hidden' }}>
+      <Topbar title="Gestão de Cardápio" breadcrumb="5 categorias · 11 produtos" action={
+        <div style={{ display:'flex', gap:10 }}>
+          <Btn label="+ Categoria" variant="outline" />
+          <Btn label="+ Produto" variant="primary" />
+        </div>
+      } />
+
+      <div style={{ flex:1, display:'flex', overflow:'hidden' }}>
+
+        {/* Category sidebar */}
+        <div style={{ width:200, background:A.surface, borderRight:`1px solid ${A.border}`, display:'flex', flexDirection:'column', flexShrink:0 }}>
+          <div style={{ padding:'14px 16px', borderBottom:`1px solid ${A.border}` }}>
+            <span style={{ fontFamily:F, fontSize:11, fontWeight:700, color:A.textM, textTransform:'uppercase', letterSpacing:0.8 }}>Categorias</span>
+          </div>
+          <div style={{ flex:1, overflowY:'auto', padding:'8px' }}>
+            {categories.map((c, i) => (
+              <div key={i} onClick={() => setCat(c)} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'9px 12px', borderRadius:7, background: cat===c ? '#F5E0E6' : 'transparent', cursor:'pointer', marginBottom:2 }}>
+                <span style={{ fontFamily:F, fontSize:13, fontWeight: cat===c ? 700 : 500, color: cat===c ? '#912942' : A.textB }}>{c}</span>
+                <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>{(products[c]||[]).length}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Product list */}
+        <div style={{ flex:1, overflowY:'auto', padding:'20px 24px', display:'flex', flexDirection:'column', gap:14 }}>
+          {/* Search bar */}
+          <div style={{ display:'flex', gap:12, alignItems:'center' }}>
+            <div style={{ flex:1, background:A.surface, border:`1.5px solid ${A.border}`, borderRadius:8, padding:'9px 14px', display:'flex', alignItems:'center', gap:8 }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={A.textM} strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <span style={{ fontFamily:F, fontSize:13, color:A.textM }}>Buscar em {cat}...</span>
+            </div>
+            <Btn label="Disponível" variant="outline" small />
+            <Btn label="Indisponível" variant="outline" small />
+          </div>
+
+          {/* Product grid */}
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(200px, 1fr))', gap:14 }}>
+            {list.map((p, i) => (
+              <div key={i} onClick={() => setEditProduct(true)} style={{ background:A.surface, borderRadius:12, border:`1.5px solid ${i===0&&editProduct ? '#912942' : A.border}`, overflow:'hidden', cursor:'pointer', boxShadow: i===0&&editProduct ? '0 0 0 3px #F5E0E6' : 'none', transition:'all 0.2s' }}>
+                {/* Product image */}
+                <div style={{ height:100, background:`repeating-linear-gradient(-45deg, #F5E8E0 0px, #F5E8E0 8px, #EDD8C8 8px, #EDD8C8 16px)`, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:3 }}>
+                  <span style={{ fontFamily:'monospace', fontSize:9, color:'#9A8070' }}>foto · 800×600</span>
+                </div>
+                <div style={{ padding:'12px 12px 10px' }}>
+                  <div style={{ fontFamily:F, fontWeight:700, fontSize:13, color:A.textH, marginBottom:4 }}>{p.name}</div>
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:6 }}>
+                    <span style={{ fontFamily:F, fontWeight:800, fontSize:14, color:A.textH }}>{p.price}</span>
+                    <Toggle on={p.status} small />
+                  </div>
+                  <div style={{ fontFamily:F, fontSize:11, color:A.textM }}>{p.stores}</div>
+                </div>
+              </div>
+            ))}
+
+            {/* Add product card */}
+            <div style={{ background:'transparent', borderRadius:12, border:`1.5px dashed ${A.border}`, height:180, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', cursor:'pointer', gap:8 }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={A.textM} strokeWidth="1.5" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:A.textM }}>Adicionar produto</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Edit product panel */}
+        {editProduct && (
+          <div style={{ width:320, background:A.surface, borderLeft:`1px solid ${A.border}`, display:'flex', flexDirection:'column', flexShrink:0 }}>
+            <div style={{ padding:'18px 20px 14px', borderBottom:`1px solid ${A.border}`, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+              <span style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH }}>Editar produto</span>
+              <div onClick={() => setEditProduct(false)} style={{ cursor:'pointer', color:A.textM }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </div>
+            </div>
+            <div style={{ flex:1, overflowY:'auto', padding:'16px 20px', display:'flex', flexDirection:'column', gap:12 }}>
+              {/* Photo upload */}
+              <div style={{ height:100, background:`repeating-linear-gradient(-45deg, #F5E8E0 0px, #F5E8E0 8px, #EDD8C8 8px, #EDD8C8 16px)`, borderRadius:8, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:4, cursor:'pointer', border:`1.5px dashed ${A.border}` }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={A.textM} strokeWidth="1.8" strokeLinecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>Upload · Supabase Storage</span>
+              </div>
+
+              {[['Nome','Tigela Tradicional'],['Descrição','Açaí 300ml · granola · banana'],['Preço base','24,90'],['Categoria','Tigelas']].map(([l,v],i) => (
+                <div key={i}>
+                  <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:4 }}>{l}</label>
+                  <div style={{ background:A.bg, border:`1.5px solid ${A.border}`, borderRadius:8, padding:'9px 12px', fontFamily:F, fontSize:13, color:A.textB }}>{v}</div>
+                </div>
+              ))}
+
+              {/* Topping groups */}
+              <div>
+                <div style={{ fontFamily:F, fontSize:11, fontWeight:700, color:A.textM, textTransform:'uppercase', letterSpacing:0.8, marginBottom:8 }}>Grupos de toppings</div>
+                {[{g:'Frutas',min:0,max:3},{g:'Complementos',min:0,max:2}].map((t,i) => (
+                  <div key={i} style={{ background:A.bg, borderRadius:8, padding:'8px 12px', marginBottom:6, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                    <div>
+                      <div style={{ fontFamily:F, fontSize:12, fontWeight:700, color:A.textH }}>{t.g}</div>
+                      <div style={{ fontFamily:F, fontSize:11, color:A.textM }}>min {t.min} · max {t.max}</div>
+                    </div>
+                    <Btn label="Editar" variant="outline" small />
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                <Toggle on={true} /><span style={{ fontFamily:F, fontSize:13, color:A.textB }}>Disponível em todas as lojas</span>
+              </div>
+            </div>
+            <div style={{ padding:'14px 20px', borderTop:`1px solid ${A.border}`, display:'flex', gap:10 }}>
+              <Btn label="Excluir" variant="danger" />
+              <div style={{ flex:1 }}><Btn label="Salvar" variant="primary" /></div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+// =======================================================
+// 37 · GESTÃO DE CUPONS
+// =======================================================
+function Screen37Cupons() {
+  const [showForm, setShowForm] = React.useState(true);
+  const [type, setType] = React.useState('PERCENT');
+  const typeColors = { PERCENT:'#511927', FIXED:'#CF603A', CASHBACK:'#69703D', FREE:'#D4A017' };
+
+  const campaigns = [
+    { code:'BEMVINDO5', type:'FIXED',   value:'R$ 5,00', uses:'142/∞',   conv:'68%', status:'ativa',     expires:'30/05' },
+    { code:'CLUBEJB',   type:'CASHBACK',value:'5%',       uses:'89/200',  conv:'44%', status:'ativa',     expires:'31/05' },
+    { code:'FRETE0',    type:'FIXED',   value:'Frete',    uses:'56/100',  conv:'56%', status:'ativa',     expires:'25/05' },
+    { code:'JADE20',    type:'PERCENT', value:'20%',      uses:'200/200', conv:'82%', status:'encerrada', expires:'01/05' },
+    { code:'FREEPROD',  type:'FREE',    value:'Produto',  uses:'30/50',   conv:'60%', status:'ativa',     expires:'15/06' },
+  ];
+
+  const rows = campaigns.map(c => [
+    <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:13, color:A.textH, letterSpacing:0.5 }}>{c.code}</span>,
+    <span style={{ background:typeColors[c.type]+'22', color:typeColors[c.type], borderRadius:99, padding:'3px 8px', fontFamily:F, fontSize:11, fontWeight:700 }}>{c.type}</span>,
+    <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color:A.textH }}>{c.value}</span>,
+    <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+      <div style={{ width:60, height:5, background:A.border, borderRadius:99, overflow:'hidden' }}>
+        <div style={{ width: c.uses.includes('∞') ? '40%' : (parseInt(c.uses)/parseInt(c.uses.split('/')[1])*100)+'%', height:'100%', background:A.primary, borderRadius:99 }} />
+      </div>
+      <span style={{ fontFamily:F, fontSize:12, color:A.textM }}>{c.uses}</span>
+    </div>,
+    <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color: parseInt(c.conv)>60 ? A.success : A.textB }}>{c.conv}</span>,
+    <Badge label={c.status} color={c.status==='ativa'?'green':'gray'} />,
+    <span style={{ fontFamily:F, fontSize:12, color:A.textM }}>{c.expires}</span>,
+    <div style={{ display:'flex', gap:5 }}><Btn label="Editar" variant="outline" small /><Btn label="Pausar" variant="danger" small /></div>,
+  ]);
+
+  return (
+    <div style={{ flex:1, height:900, display:'flex', flexDirection:'column', background:A.bg, overflow:'hidden' }}>
+      <Topbar title="Gestão de Cupons" breadcrumb="5 campanhas ativas" action={<Btn label="+ Nova campanha" variant="primary" />} />
+      <div style={{ flex:1, display:'flex', overflow:'hidden' }}>
+        <div style={{ flex:1, overflowY:'auto', padding:'20px 24px', display:'flex', flexDirection:'column', gap:14 }}>
+          <div style={{ display:'flex', gap:12 }}>
+            {[{label:'Emitidos',value:'517',icon:<Icon name='tag' size={16}/>},{label:'Pegos',value:'312',icon:<Icon name='mouse-pointer-click' size={16}/>},{label:'Utilizados',value:'219',icon:<Icon name='check-circle' size={16}/>},{label:'Ticket c/ cupom',value:'R$ 47,20',icon:<Icon name='banknote' size={16}/>}].map((k,i) => (
+              <div key={i} style={{ flex:1, background:A.surface, borderRadius:10, padding:'14px 16px', border:'1px solid '+A.border }}>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}><span style={{ fontFamily:F, fontSize:11, color:A.textM }}>{k.label}</span><span style={{ fontSize:16 }}>{k.icon}</span></div>
+                <span style={{ fontFamily:F, fontWeight:800, fontSize:20, color:A.textH }}>{k.value}</span>
+              </div>
+            ))}
+          </div>
+          <Table headers={['Código','Tipo','Valor','Uso','Conv.','Status','Validade','']} rows={rows} />
+        </div>
+        {showForm && (
+          <div style={{ width:320, background:A.surface, borderLeft:'1px solid '+A.border, display:'flex', flexDirection:'column', flexShrink:0 }}>
+            <div style={{ padding:'18px 20px 14px', borderBottom:'1px solid '+A.border, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+              <span style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH }}>Nova campanha</span>
+              <div onClick={() => setShowForm(false)} style={{ cursor:'pointer', color:A.textM }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+            </div>
+            <div style={{ flex:1, overflowY:'auto', padding:'16px 20px', display:'flex', flexDirection:'column', gap:12 }}>
+              <div>
+                <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:8 }}>TIPO</label>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:6 }}>
+                  {['PERCENT','FIXED','FREE','CASHBACK'].map(t => (
+                    <div key={t} onClick={() => setType(t)} style={{ padding:'8px', borderRadius:8, border:'1.5px solid '+(type===t ? typeColors[t] : A.border), background: type===t ? typeColors[t]+'15' : 'transparent', cursor:'pointer', textAlign:'center' }}>
+                      <span style={{ fontFamily:F, fontSize:11, fontWeight:700, color: type===t ? typeColors[t] : A.textM }}>{t}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {[['Código','NOVOCUPOM'],['Valor','10,00'],['Pedido mínimo','R$ 20,00'],['Validade','2025-06-30'],['Limite de uso','100']].map(([l,v],i) => (
+                <div key={i}>
+                  <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:4 }}>{l}</label>
+                  <div style={{ background:A.bg, border:'1.5px solid '+A.border, borderRadius:8, padding:'9px 12px', fontFamily:F, fontSize:13, color:A.textB }}>{v}</div>
+                </div>
+              ))}
+              <div>
+                <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:8 }}>NÍVEL CLUBE</label>
+                <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+                  {['Todos','Bronze','Silver','Gold','Platinum'].map((l,i) => (
+                    <div key={i} style={{ borderRadius:99, padding:'4px 10px', background: i===0 ? A.primary : A.bg, border:'1px solid '+(i===0 ? A.primary : A.border), cursor:'pointer' }}>
+                      <span style={{ fontFamily:F, fontSize:11, fontWeight:600, color: i===0 ? '#fff' : A.textM }}>{l}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div style={{ padding:'14px 20px', borderTop:'1px solid '+A.border, display:'flex', gap:10 }}>
+              <Btn label="Cancelar" variant="outline" /><div style={{ flex:1 }}><Btn label="Criar campanha" variant="primary" /></div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// =======================================================
+// 38 · GESTÃO DE BANNERS
+// =======================================================
+function Screen38Banners() {
+  const [selected, setSelected] = React.useState(0);
+  const banners = [
+    { title:'2x Pontos — Fim de semana', link:'Cupom · PONTOS2X',     period:'20/05 – 25/05', status:'ativa',     order:1 },
+    { title:'Tigela Tropical — Novo!',   link:'Produto · Tigela XL',  period:'18/05 – 31/05', status:'ativa',     order:2 },
+    { title:'Cupom Boas-vindas',         link:'Cupom · BEMVINDO5',    period:'01/05 – 31/05', status:'ativa',     order:3 },
+    { title:'Promoção Dia das Mães',     link:'URL externa',           period:'01/05 – 12/05', status:'encerrada', order:4 },
+  ];
+
+  return (
+    <div style={{ flex:1, height:900, display:'flex', flexDirection:'column', background:A.bg, overflow:'hidden' }}>
+      <Topbar title="Gestão de Banners" breadcrumb="3 banners ativos · 1 encerrado" action={<Btn label="+ Novo banner" variant="primary" />} />
+      <div style={{ flex:1, display:'flex', overflow:'hidden' }}>
+        <div style={{ flex:1, overflowY:'auto', padding:'20px 24px', display:'flex', flexDirection:'column', gap:12 }}>
+          <div style={{ fontFamily:F, fontSize:12, color:A.textM }}>Arraste para reordenar · Clique para editar</div>
+          {banners.map((b, i) => (
+            <div key={i} onClick={() => setSelected(i)} style={{ background:A.surface, borderRadius:12, border:'1.5px solid '+(selected===i ? '#912942' : A.border), overflow:'hidden', cursor:'pointer', display:'flex', boxShadow: selected===i ? '0 0 0 3px #F5E0E6' : 'none', transition:'all 0.2s' }}>
+              <div style={{ width:44, background:'#F8F4F0', display:'flex', alignItems:'center', justifyContent:'center', borderRight:'1px solid '+A.border, color:A.textM, flexShrink:0 }}>
+                <svg width="14" height="20" viewBox="0 0 14 20" fill="none"><circle cx="4" cy="4" r="2" fill="currentColor"/><circle cx="10" cy="4" r="2" fill="currentColor"/><circle cx="4" cy="10" r="2" fill="currentColor"/><circle cx="10" cy="10" r="2" fill="currentColor"/><circle cx="4" cy="16" r="2" fill="currentColor"/><circle cx="10" cy="16" r="2" fill="currentColor"/></svg>
+              </div>
+              <div style={{ width:160, height:76, background:'repeating-linear-gradient(-45deg, #F5E8E0 0px, #F5E8E0 8px, #EDD8C8 8px, #EDD8C8 16px)', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                <span style={{ fontFamily:'monospace', fontSize:9, color:'#9A8070' }}>preview</span>
+              </div>
+              <div style={{ flex:1, padding:'12px 16px', display:'flex', flexDirection:'column', justifyContent:'center', gap:3 }}>
+                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                  <span style={{ fontFamily:F, fontWeight:700, fontSize:13, color:A.textH }}>{b.title}</span>
+                  <Badge label={b.status} color={b.status==='ativa'?'green':'gray'} />
+                </div>
+                <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>Vínculo: {b.link}</span>
+                <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>Período: {b.period}</span>
+              </div>
+              <div style={{ padding:'12px 16px', display:'flex', flexDirection:'column', alignItems:'flex-end', justifyContent:'space-between', flexShrink:0 }}>
+                <div style={{ width:22, height:22, borderRadius:'50%', background:A.primary, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                  <span style={{ fontFamily:F, fontSize:11, fontWeight:800, color:'#fff' }}>{b.order}</span>
+                </div>
+                <div style={{ display:'flex', gap:5 }}><Btn label="Editar" variant="outline" small /><Btn label="Pausar" variant="danger" small /></div>
+              </div>
+            </div>
+          ))}
+          <div style={{ background:'transparent', borderRadius:12, border:'1.5px dashed '+A.border, padding:'18px', display:'flex', alignItems:'center', justifyContent:'center', gap:10, cursor:'pointer' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={A.textM} strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:A.textM }}>Adicionar novo banner</span>
+          </div>
+        </div>
+
+        <div style={{ width:320, background:A.surface, borderLeft:'1px solid '+A.border, display:'flex', flexDirection:'column', flexShrink:0 }}>
+          <div style={{ padding:'18px 20px 14px', borderBottom:'1px solid '+A.border }}>
+            <span style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH }}>Editar banner</span>
+          </div>
+          <div style={{ flex:1, overflowY:'auto', padding:'16px 20px', display:'flex', flexDirection:'column', gap:14 }}>
+            <div style={{ height:100, background:'repeating-linear-gradient(-45deg, #F5E8E0 0px, #F5E8E0 8px, #EDD8C8 8px, #EDD8C8 16px)', borderRadius:8, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:4, cursor:'pointer', border:'1.5px dashed '+A.border }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={A.textM} strokeWidth="1.5" strokeLinecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>Upload · 1280×480px</span>
+            </div>
+            {[['Título interno','2x Pontos — Fim de semana'],['Data início','2025-05-20'],['Data fim','2025-05-25']].map(([l,v],i) => (
+              <div key={i}>
+                <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:4 }}>{l}</label>
+                <div style={{ background:A.bg, border:'1.5px solid '+A.border, borderRadius:8, padding:'9px 12px', fontFamily:F, fontSize:13, color:A.textB }}>{v}</div>
+              </div>
+            ))}
+            <div>
+              <label style={{ fontFamily:F, fontSize:11, fontWeight:600, color:A.textM, display:'block', marginBottom:8 }}>VINCULAR A</label>
+              {['Cupom','Produto','Categoria','URL externa'].map((o,i) => (
+                <div key={i} style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
+                  <div style={{ width:16, height:16, borderRadius:3, border:'2px solid '+(i===0 ? A.primary : A.border), background: i===0 ? A.primary : 'transparent', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                    {i===0 && <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>}
+                  </div>
+                  <span style={{ fontFamily:F, fontSize:12, color:A.textB }}>{o}</span>
+                </div>
+              ))}
+              <div style={{ background:A.bg, border:'1.5px solid '+A.border, borderRadius:8, padding:'9px 12px', fontFamily:F, fontSize:13, color:A.textB, marginTop:6 }}>PONTOS2X</div>
+            </div>
+          </div>
+          <div style={{ padding:'14px 20px', borderTop:'1px solid '+A.border, display:'flex', gap:10 }}>
+            <Btn label="Cancelar" variant="outline" /><div style={{ flex:1 }}><Btn label="Salvar" variant="primary" /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =======================================================
+// 39 · OPERAÇÃO DE PEDIDOS
+// =======================================================
+function Screen39Operacao() {
+  const [store, setStore] = React.useState('Pinheiros');
+  const [orders, setOrders] = React.useState([
+    { id:'#4921', items:'Tigela Premium + Smoothie', mode:'Retirada', pay:'PIX',    elapsed:'02:14', status:'recebido', late:false },
+    { id:'#4920', items:'Tigela XL x 2',             mode:'Delivery', pay:'Cartão', elapsed:'05:42', status:'preparo',  late:false },
+    { id:'#4919', items:'Tigela Tradicional',         mode:'Retirada', pay:'PIX',    elapsed:'08:10', status:'preparo',  late:false },
+    { id:'#4918', items:'Tigela Premium',             mode:'Retirada', pay:'PIX',    elapsed:'14:33', status:'pronto',   late:true  },
+    { id:'#4917', items:'Smoothie Açaí x 3',         mode:'Delivery', pay:'PIX',    elapsed:'03:05', status:'recebido', late:false },
+  ]);
+
+  const advance = id => {
+    const flow = ['recebido','preparo','pronto','entregue'];
+    setOrders(prev => prev.map(o => {
+      if (o.id !== id) return o;
+      const idx = flow.indexOf(o.status);
+      return { ...o, status: idx < flow.length-1 ? flow[idx+1] : o.status };
+    }));
+  };
+
+  const cfg = {
+    recebido: { label:'Recebido',   color:A.kpi4,   btn:'Aceitar'  },
+    preparo:  { label:'Em preparo', color:A.primary, btn:'Pronto'   },
+    pronto:   { label:'Pronto',     color:A.success, btn:'Entregue' },
+    entregue: { label:'Entregue',   color:A.textM,   btn:null       },
+  };
+
+  return (
+    <div style={{ flex:1, height:900, display:'flex', flexDirection:'column', background:A.bg, overflow:'hidden' }}>
+      <Topbar title="Operação de Pedidos" breadcrumb="Tempo real · WebSocket ativo" action={
+        <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:5 }}><div style={{ width:8, height:8, borderRadius:'50%', background:A.success }} /><span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:A.success }}>WS conectado</span></div>
+          <div style={{ background:'#FFF0EE', border:'1px solid '+A.danger+'33', borderRadius:8, padding:'7px 14px' }}><span style={{ fontFamily:F, fontSize:12, fontWeight:700, color:A.danger }}><span style={{display:'flex',alignItems:'center',gap:5}}><Icon name='bell' size={13} color={A.danger}/>Som ativado</span></span></div>
+        </div>
+      } />
+      <div style={{ flex:1, overflowY:'auto', padding:'20px 28px', display:'flex', flexDirection:'column', gap:14 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+          <div style={{ display:'flex', gap:6 }}>
+            {['Pinheiros','Jardins','V. Madalena'].map(s => (
+              <div key={s} onClick={() => setStore(s)} style={{ padding:'7px 14px', borderRadius:99, background: store===s ? A.primary : A.surface, border:'1.5px solid '+(store===s ? A.primary : A.border), cursor:'pointer' }}>
+                <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color: store===s ? '#fff' : A.textB }}>{s}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginLeft:'auto', display:'flex', gap:10 }}>
+            {[{l:'Recebidos',c:A.kpi4},{l:'Em preparo',c:A.primary},{l:'Prontos',c:A.success}].map((s,i) => (
+              <div key={i} style={{ background:A.surface, borderRadius:8, padding:'7px 14px', border:'1px solid '+A.border, display:'flex', alignItems:'center', gap:7 }}>
+                <div style={{ width:7, height:7, borderRadius:'50%', background:s.c }} />
+                <span style={{ fontFamily:F, fontSize:12, color:A.textM }}>{s.l}</span>
+                <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:s.c }}>{orders.filter(o=>o.status===['recebido','preparo','pronto'][i]).length}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {orders.map(o => {
+          const c = cfg[o.status];
+          return (
+            <div key={o.id} style={{ background:A.surface, borderRadius:12, padding:'16px 20px', border:'1.5px solid '+(o.late ? A.danger+'55' : A.border), display:'flex', alignItems:'center', gap:18, boxShadow: o.late ? '0 0 0 3px '+A.danger+'15' : 'none' }}>
+              <div style={{ minWidth:80 }}>
+                <div style={{ fontFamily:'monospace', fontWeight:700, fontSize:15, color:A.textH }}>{o.id}</div>
+                <div style={{ fontFamily:F, fontSize:11, color:A.textM, marginTop:2 }}>{o.pay}</div>
+              </div>
+              <div style={{ flex:1 }}>
+                <div style={{ fontFamily:F, fontWeight:600, fontSize:13, color:A.textH, marginBottom:3 }}>{o.items}</div>
+                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                  <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>{o.mode}</span>
+                  {o.late && <div style={{ background:'#FFF0EE', borderRadius:99, padding:'2px 8px' }}><span style={{ fontFamily:F, fontSize:10, fontWeight:700, color:A.danger }}><span style={{display:'flex',alignItems:'center',gap:4}}><Icon name='alert-triangle' size={11} color={A.danger}/>Atrasado</span></span></div>}
+                </div>
+              </div>
+              <div style={{ textAlign:'center', minWidth:60 }}>
+                <div style={{ fontFamily:'monospace', fontWeight:700, fontSize:18, color: o.late ? A.danger : A.textH }}>{o.elapsed}</div>
+                <div style={{ fontFamily:F, fontSize:10, color:A.textM }}>decorrido</div>
+              </div>
+              <div style={{ minWidth:100, textAlign:'center' }}>
+                <div style={{ display:'inline-flex', alignItems:'center', gap:5, background:c.color+'18', borderRadius:99, padding:'5px 12px' }}>
+                  <div style={{ width:6, height:6, borderRadius:'50%', background:c.color }} />
+                  <span style={{ fontFamily:F, fontSize:11, fontWeight:700, color:c.color }}>{c.label}</span>
+                </div>
+              </div>
+              {c.btn && (
+                <div onClick={() => advance(o.id)} style={{ background:A.primary, borderRadius:8, padding:'9px 18px', cursor:'pointer', boxShadow:'0 3px 10px '+A.primary+'44' }}>
+                  <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color:'#fff' }}>{c.btn} →</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// =======================================================
+// 40 · RELATÓRIOS & FIDELIDADE
+// =======================================================
+function Screen40Relatorios() {
+  const [period, setPeriod] = React.useState('30d');
+
+  const tiers = [
+    { name:'Bronze',   pct:52, count:1240, color:'#CD7F32' },
+    { name:'Silver',   pct:30, count:714,  color:'#9B9EA8' },
+    { name:'Gold',     pct:13, count:310,  color:'#D4A017' },
+    { name:'Platinum', pct:5,  count:119,  color:'#6A5ACD' },
+  ];
+
+  const coupons = [
+    { code:'JADE20',    issued:200, used:164, conv:82 },
+    { code:'BEMVINDO5', issued:142, used:96,  conv:68 },
+    { code:'FRETE0',    issued:100, used:56,  conv:56 },
+    { code:'CLUBEJB',   issued:200, used:89,  conv:45 },
+  ];
+
+  const nearUpgrade = [
+    { name:'Ana Lima',   tier:'Bronze', pts:920,  next:1000, pct:92 },
+    { name:'Carlos S.',  tier:'Silver', pts:1890, next:2000, pct:95 },
+    { name:'Pedro A.',   tier:'Bronze', pts:850,  next:1000, pct:85 },
+    { name:'Julia M.',   tier:'Gold',   pts:4750, next:5000, pct:95 },
+  ];
+
+  const emitted  = [1200,1800,2200,1950,2800,3100];
+  const redeemed = [400, 600, 900, 750, 1100,1400];
+  const months   = ['Jan','Fev','Mar','Abr','Mai','Jun'];
+  const maxPts   = Math.max(...emitted);
+
+  return (
+    <div style={{ flex:1, height:900, display:'flex', flexDirection:'column', background:A.bg, overflow:'hidden' }}>
+      <Topbar title="Relatórios & Fidelidade" breadcrumb="2.383 clientes · Temporada 2025" action={
+        <div style={{ display:'flex', gap:8 }}>
+          {['7d','30d','90d','12m'].map(p => (
+            <div key={p} onClick={() => setPeriod(p)} style={{ padding:'7px 14px', borderRadius:8, background: period===p ? A.primary : A.surface, border:'1.5px solid '+(period===p ? A.primary : A.border), cursor:'pointer' }}>
+              <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color: period===p ? '#fff' : A.textB }}>{p}</span>
+            </div>
+          ))}
+          <div style={{ background:A.textH, borderRadius:8, padding:'7px 16px', cursor:'pointer' }}>
+            <span style={{ fontFamily:F, fontSize:12, fontWeight:700, color:'#F4E6C6' }}><span style={{display:'flex',alignItems:'center',gap:6}}><Icon name='download' size={13} color='#F4E6C6'/>Exportar CSV</span></span>
+          </div>
+        </div>
+      } />
+
+      <div style={{ flex:1, overflowY:'auto', padding:'20px 28px', display:'flex', flexDirection:'column', gap:16 }}>
+        <div style={{ display:'flex', gap:16 }}>
+          {/* Tier distribution */}
+          <div style={{ flex:1, background:A.surface, borderRadius:12, padding:'20px', border:'1px solid '+A.border }}>
+            <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH, marginBottom:16 }}>Distribuição por nível</div>
+            {tiers.map((t, i) => (
+              <div key={i} style={{ marginBottom: i<3 ? 14 : 0 }}>
+                <div style={{ display:'flex', justifyContent:'space-between', marginBottom:5 }}>
+                  <div style={{ display:'flex', alignItems:'center', gap:7 }}>
+                    <div style={{ width:9, height:9, borderRadius:'50%', background:t.color }} />
+                    <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:A.textH }}>{t.name}</span>
+                  </div>
+                  <div style={{ display:'flex', gap:12 }}>
+                    <span style={{ fontFamily:F, fontSize:12, color:A.textM }}>{t.count} clientes</span>
+                    <span style={{ fontFamily:F, fontSize:12, fontWeight:700, color:A.textH }}>{t.pct}%</span>
+                  </div>
+                </div>
+                <div style={{ height:7, background:A.border, borderRadius:99, overflow:'hidden' }}>
+                  <div style={{ width:t.pct+'%', height:'100%', background:t.color, borderRadius:99 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Points chart */}
+          <div style={{ flex:1.5, background:A.surface, borderRadius:12, padding:'20px', border:'1px solid '+A.border }}>
+            <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH, marginBottom:16 }}>Pontos emitidos vs. resgatados</div>
+            <div style={{ display:'flex', alignItems:'flex-end', gap:14, height:120 }}>
+              {months.map((m, i) => (
+                <div key={i} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:4 }}>
+                  <div style={{ width:'100%', display:'flex', gap:2, alignItems:'flex-end', height:100 }}>
+                    <div style={{ flex:1, background:A.primary+'99', borderRadius:'3px 3px 0 0', height:(emitted[i]/maxPts*100)+'%' }} />
+                    <div style={{ flex:1, background:A.success+'99', borderRadius:'3px 3px 0 0', height:(redeemed[i]/maxPts*100)+'%' }} />
+                  </div>
+                  <span style={{ fontFamily:F, fontSize:10, color:A.textM }}>{m}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ display:'flex', gap:16, marginTop:10 }}>
+              {[['Emitidos',A.primary],['Resgatados',A.success]].map(([l,c],i) => (
+                <div key={i} style={{ display:'flex', alignItems:'center', gap:5 }}>
+                  <div style={{ width:10, height:10, borderRadius:2, background:c+'99' }} />
+                  <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>{l}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display:'flex', gap:16 }}>
+          {/* Coupon ranking */}
+          <div style={{ flex:1, background:A.surface, borderRadius:12, padding:'20px', border:'1px solid '+A.border }}>
+            <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH, marginBottom:14 }}>Ranking de cupons</div>
+            <Table
+              headers={['Código','Emitidos','Usados','Conversão']}
+              rows={coupons.map(c => [
+                <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:12, color:A.textH }}>{c.code}</span>,
+                c.issued, c.used,
+                <div style={{ display:'flex', alignItems:'center', gap:7 }}>
+                  <div style={{ width:50, height:5, background:A.border, borderRadius:99, overflow:'hidden' }}>
+                    <div style={{ width:c.conv+'%', height:'100%', background: c.conv>60 ? A.success : A.primary, borderRadius:99 }} />
+                  </div>
+                  <span style={{ fontFamily:F, fontWeight:700, fontSize:12, color: c.conv>60 ? A.success : A.textB }}>{c.conv}%</span>
+                </div>
+              ])}
+            />
+          </div>
+
+          {/* Near upgrade */}
+          <div style={{ flex:1, background:A.surface, borderRadius:12, padding:'20px', border:'1px solid '+A.border }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:14 }}>
+              <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:A.textH }}>Próximos a subir de nível</div>
+              <div style={{ background:'#FFF8E0', borderRadius:99, padding:'3px 10px' }}><span style={{ fontFamily:F, fontSize:11, fontWeight:700, color:'#8A6010' }}><span style={{display:'flex',alignItems:'center',gap:5}}><Icon name='lightbulb' size={12} color='#8A6010'/>Oportunidade</span></span></div>
+            </div>
+            <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+              {nearUpgrade.map((u, i) => (
+                <div key={i} style={{ display:'flex', alignItems:'center', gap:12 }}>
+                  <div style={{ width:32, height:32, borderRadius:'50%', background:'#F5E8E0', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                    <span style={{ fontFamily:F, fontWeight:800, fontSize:11, color:A.textH }}>{u.name.split(' ').map(w=>w[0]).join('')}</span>
+                  </div>
+                  <div style={{ flex:1 }}>
+                    <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
+                      <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:A.textH }}>{u.name}</span>
+                      <span style={{ fontFamily:F, fontSize:11, color:A.textM }}>{u.pts}/{u.next} pts</span>
+                    </div>
+                    <div style={{ height:5, background:A.border, borderRadius:99, overflow:'hidden' }}>
+                      <div style={{ width:u.pct+'%', height:'100%', background:A.warning, borderRadius:99 }} />
+                    </div>
+                  </div>
+                  <Badge label={u.tier} color="amber" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Browser Window Chrome ────────────────────────────────────
+function BrowserWindow({ label, activeNav, children }) {
+  return (
+    <div className="screen-col">
+      <div className="screen-label">{label}</div>
+      <div className="browser-chrome">
+        <div className="browser-titlebar">
+          <div className="browser-dot" style={{ background:'#FF5F57' }} />
+          <div className="browser-dot" style={{ background:'#FFBD2E' }} />
+          <div className="browser-dot" style={{ background:'#28C840' }} />
+          <div className="browser-url">
+            <span className="browser-url-text">admin.jungleberry.com.br/{activeNav}</span>
+          </div>
+        </div>
+        <div className="admin-scaler">
+          <div className="admin-screen">
+            <Sidebar active={activeNav} />
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────
+function App() {
+  React.useEffect(() => {
+    const el = document.getElementById('canvas');
+    let drag=false, sx, sy, sl, st;
+    el.addEventListener('mousedown', e => { if (['INPUT','BUTTON','LABEL'].includes(e.target.tagName)) return; drag=true; sx=e.pageX-el.offsetLeft; sy=e.pageY-el.offsetTop; sl=el.scrollLeft; st=el.scrollTop; });
+    el.addEventListener('mousemove', e => { if (!drag) return; e.preventDefault(); el.scrollLeft=sl-(e.pageX-el.offsetLeft-sx); el.scrollTop=st-(e.pageY-el.offsetTop-sy); });
+    el.addEventListener('mouseup', ()=>drag=false);
+    el.addEventListener('mouseleave', ()=>drag=false);
+  }, []);
+
+  return (
+    <>
+      <BrowserWindow label="34 · Dashboard Operacional" activeNav="dashboard">
+        <Screen34Dashboard />
+      </BrowserWindow>
+      <BrowserWindow label="35 · Gestão de Lojas" activeNav="lojas">
+        <Screen35Lojas />
+      </BrowserWindow>
+      <BrowserWindow label="36 · Gestão de Cardápio" activeNav="cardapio">
+        <Screen36Cardapio />
+      </BrowserWindow>
+      <BrowserWindow label="37 · Gestão de Cupons" activeNav="cupons">
+        <Screen37Cupons />
+      </BrowserWindow>
+      <BrowserWindow label="38 · Gestão de Banners" activeNav="banners">
+        <Screen38Banners />
+      </BrowserWindow>
+      <BrowserWindow label="39 · Operação de Pedidos" activeNav="operacao">
+        <Screen39Operacao />
+      </BrowserWindow>
+      <BrowserWindow label="40 · Relatórios & Fidelidade" activeNav="relatorios">
+        <Screen40Relatorios />
+      </BrowserWindow>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('canvas')).render(<App />);
+</script>
+</body>
+</html>

@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jungle Berry — Fluxo de Pedido · Parte 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { background: #1A0A08; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  ::-webkit-scrollbar { display: none; }
+  .canvas-bg-label { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.22); letter-spacing: 2px; text-transform: uppercase; pointer-events: none; white-space: nowrap; z-index: 999; }
+  .canvas-wrapper { display: flex; align-items: flex-start; gap: 32px; padding: 64px 60px 80px; overflow: auto; width: 100%; height: 100%; cursor: grab; user-select: none; }
+  .canvas-wrapper:active { cursor: grabbing; }
+  .screen-col { display: flex; flex-direction: column; align-items: center; gap: 14px; flex-shrink: 0; }
+  .screen-label { background: rgba(145,41,66,0.22); border: 1px solid rgba(145,41,66,0.35); border-radius: 99px; padding: 5px 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.65); letter-spacing: 0.3px; white-space: nowrap; }
+  .phone-bezel { width: 414px; background: #1A1A1A; border-radius: 54px; padding: 12px; box-shadow: 0 0 0 1.5px #3A3A3A, 0 0 0 3px #222, 0 40px 80px rgba(0,0,0,0.65); position: relative; }
+  .dynamic-island { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 120px; height: 34px; background: #000; border-radius: 20px; z-index: 30; }
+  .phone-screen { width: 390px; height: 844px; border-radius: 44px; overflow: hidden; position: relative; background: #FAF5EE; }
+  .home-indicator { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; background: rgba(0,0,0,0.22); border-radius: 99px; z-index: 200; }
+  .btn-right  { position: absolute; right: -3px; top: 130px; width: 3px; height: 80px; background: #2A2A2A; border-radius: 0 2px 2px 0; }
+  .btn-left-1 { position: absolute; left: -3px; top: 100px; width: 3px; height: 34px; background: #2A2A2A; border-radius: 2px 0 0 2px; }
+  .btn-left-2 { position: absolute; left: -3px; top: 152px; width: 3px; height: 66px; background: #2A2A2A; border-radius: 2px 0 0 2px; }
+  .btn-left-3 { position: absolute; left: -3px; top: 232px; width: 3px; height: 66px; background: #2A2A2A; border-radius: 2px 0 0 2px; }
+  input { font-family: 'Plus Jakarta Sans', sans-serif !important; }
+</style>
+</head>
+<body>
+<div class="canvas-bg-label">Jungle Berry · Fluxo de Pedido · Telas 08–17</div>
+<div class="canvas-wrapper" id="canvas"></div>
+
+<script type="text/babel">
+
+// ─── Brand ────────────────────────────────────────────────────
+const C = {
+  darkAcai:'#2B0D16', medAcai:'#511927', lightAcai:'#912942',
+  sol:'#F4E6C6', floresta:'#69703D', terra:'#CF603A',
+  textPrimary:'#2B0D16', textSecond:'#7A4050', textMuted:'#BFA8A0',
+  bg:'#FAF5EE', surface:'#FFFFFF', border:'#EDE0D0',
+  purpleLight:'#F5E0E6', greenLight:'#E8EDD4',
+};
+const F = "'Plus Jakarta Sans', system-ui, sans-serif";
+
+// ─── Shared: Status Bar ───────────────────────────────────────
+function StatusBar({ dark=false }) {
+  const c = dark ? '#F4E6C6' : C.darkAcai;
+  return (
+    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'14px 24px 8px', zIndex:20, position:'relative' }}>
+      <span style={{ fontFamily:F, fontWeight:700, fontSize:15.5, color:c }}>9:41</span>
+      <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+        <svg width="18" height="12" viewBox="0 0 18 12" fill={c}><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="4.5" y="4.5" width="3" height="7.5" rx="0.8"/><rect x="9" y="2" width="3" height="10" rx="0.8"/><rect x="13.5" y="0" width="3" height="12" rx="0.8"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke={c} strokeWidth="1.5" strokeLinecap="round"><path d="M8 9.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" fill={c} stroke="none"/><path d="M4.5 7C5.6 5.8 6.7 5.2 8 5.2S10.4 5.8 11.5 7"/><path d="M1.5 4.5C3.2 2.7 5.5 1.5 8 1.5S12.8 2.7 14.5 4.5"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3" stroke={c} strokeOpacity="0.4" fill="none"/><rect x="2" y="2" width="18" height="8" rx="1.5" fill={c}/><path d="M24 4v4c.9-.4 1.5-1.1 1.5-2S24.9 4.4 24 4Z" fill={c} opacity="0.4"/></svg>
+      </div>
+    </div>
+  );
+}
+
+// ─── Shared: Screen Header (back + title + step) ──────────────
+function ScreenHeader({ title, step }) {
+  return (
+    <div style={{ padding:'10px 20px 16px' }}>
+      <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:14 }}>
+        <div style={{ width:36, height:36, borderRadius:10, border:`1.5px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center', background:C.surface, flexShrink:0 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textPrimary} strokeWidth="2" strokeLinecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        </div>
+        <span style={{ fontFamily:F, fontWeight:700, fontSize:17, color:C.textPrimary, flex:1 }}>{title}</span>
+        <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textMuted }}>{step}/7</span>
+      </div>
+      {/* Step bar */}
+      <div style={{ display:'flex', gap:3 }}>
+        {Array.from({length:7}, (_,i) => (
+          <div key={i} style={{ flex:1, height:3, borderRadius:99, background: i < step ? C.lightAcai : C.border, transition:'background 0.3s' }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Shared: CTA Button ───────────────────────────────────────
+function CTABtn({ label, disabled=false, onClick, fullWidth=true, small=false }) {
+  return (
+    <div onClick={!disabled ? onClick : null} style={{ background: disabled ? C.border : `linear-gradient(145deg, #D97050, #CF603A)`, borderRadius:14, padding: small ? '12px 20px' : '16px', display:'flex', alignItems:'center', justifyContent:'center', boxShadow: disabled ? 'none' : '0 6px 20px rgba(207,96,58,0.35)', cursor: disabled ? 'not-allowed' : 'pointer', width: fullWidth ? '100%' : 'auto', transition:'all 0.2s' }}>
+      <span style={{ fontFamily:F, fontWeight:700, fontSize: small ? 14 : 15, color: disabled ? C.textMuted : '#F4E6C6' }}>{label}</span>
+    </div>
+  );
+}
+
+// ─── Shared: Image Placeholder ────────────────────────────────
+function ImgPlaceholder({ height=200, label='foto do produto' }) {
+  return (
+    <div style={{ width:'100%', height, background:`repeating-linear-gradient(-45deg, #F4E6C6 0px, #F4E6C6 10px, #EDD8B4 10px, #EDD8B4 20px)`, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:4 }}>
+      <span style={{ fontFamily:'monospace', fontSize:10, color:C.textMuted }}>{label}</span>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 08 · SELEÇÃO DE MODO
+// ═══════════════════════════════════════════════════════════════
+function Screen08Modo() {
+  const [mode, setMode] = React.useState(null);
+
+  const modes = [
+    {
+      id:'retirada', label:'Retirada', sub:'Retire na loja no horário escolhido',
+      icon: (
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      ),
+    },
+    {
+      id:'delivery', label:'Delivery', sub:'Receba em casa ou no trabalho',
+      icon: (
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+        </svg>
+      ),
+    },
+  ];
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, display:'flex', flexDirection:'column' }}>
+      <StatusBar />
+      <ScreenHeader title="Novo pedido" step={1} />
+
+      <div style={{ flex:1, padding:'8px 20px 32px', display:'flex', flexDirection:'column' }}>
+        <div style={{ fontFamily:F, fontWeight:800, fontSize:24, color:C.textPrimary, marginBottom:6 }}>Como quer receber?</div>
+        <div style={{ fontFamily:F, fontSize:14, color:C.textSecond, marginBottom:32 }}>Escolha a modalidade do seu pedido</div>
+
+        <div style={{ display:'flex', flexDirection:'column', gap:14, flex:1 }}>
+          {modes.map(m => {
+            const sel = mode === m.id;
+            return (
+              <div key={m.id} onClick={() => setMode(m.id)} style={{ background:C.surface, borderRadius:20, padding:'28px 24px', border:`2px solid ${sel ? C.lightAcai : C.border}`, cursor:'pointer', display:'flex', alignItems:'center', gap:20, transition:'all 0.2s', boxShadow: sel ? `0 0 0 4px ${C.purpleLight}` : 'none' }}>
+                <div style={{ width:72, height:72, borderRadius:18, background: sel ? C.purpleLight : C.bg, display:'flex', alignItems:'center', justifyContent:'center', color: sel ? C.lightAcai : C.textMuted, transition:'all 0.2s', flexShrink:0 }}>
+                  {m.icon}
+                </div>
+                <div style={{ flex:1 }}>
+                  <div style={{ fontFamily:F, fontWeight:800, fontSize:20, color:C.textPrimary, marginBottom:4 }}>{m.label}</div>
+                  <div style={{ fontFamily:F, fontSize:14, color:C.textSecond }}>{m.sub}</div>
+                </div>
+                <div style={{ width:24, height:24, borderRadius:'50%', border:`2px solid ${sel ? C.lightAcai : C.border}`, background: sel ? C.lightAcai : 'transparent', display:'flex', alignItems:'center', justifyContent:'center', transition:'all 0.2s', flexShrink:0 }}>
+                  {sel && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="3" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Info chips */}
+        <div style={{ display:'flex', gap:8, marginBottom:24, flexWrap:'wrap' }}>
+          {['Retirada: pronto em 15–20 min', 'Delivery: 30–45 min'].map((t, i) => (
+            <div key={i} style={{ background:C.surface, border:`1px solid ${C.border}`, borderRadius:99, padding:'6px 12px', display:'flex', alignItems:'center', gap:5 }}>
+              <div style={{ width:6, height:6, borderRadius:'50%', background: i===0 ? C.floresta : C.terra }} />
+              <span style={{ fontFamily:F, fontSize:11, fontWeight:600, color:C.textSecond }}>{t}</span>
+            </div>
+          ))}
+        </div>
+
+        <CTABtn label="Continuar" disabled={!mode} />
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 09 · LISTA DE LOJAS
+// ═══════════════════════════════════════════════════════════════
+function Screen09Lojas() {
+  const [view, setView] = React.useState('list');
+  const [filter, setFilter] = React.useState('todas');
+
+  const stores = [
+    { name:'Jungle Berry Pinheiros', address:'Rua dos Pinheiros, 488', dist:'0,8 km', hours:'Fecha às 22h', open:true,  rating:4.9, wait:'15 min' },
+    { name:'Jungle Berry Vila Madalena', address:'Rua Harmonia, 233', dist:'1,5 km', hours:'Fecha às 23h', open:true,  rating:4.8, wait:'20 min' },
+    { name:'Jungle Berry Jardins', address:'Rua Oscar Freire, 900', dist:'2,3 km', hours:'Fecha às 21h', open:true,  rating:4.7, wait:'25 min' },
+    { name:'Jungle Berry Moema', address:'Av. Ibirapuera, 3103', dist:'4,1 km', hours:'Abre às 10h', open:false, rating:4.8, wait:null },
+  ];
+
+  const filters = ['todas', 'abertas', 'próximas'];
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <ScreenHeader title="Escolha a loja" step={2} />
+
+      {/* Search + toggle */}
+      <div style={{ padding:'0 20px 12px', display:'flex', gap:10 }}>
+        <div style={{ flex:1, background:C.surface, border:`1.5px solid ${C.border}`, borderRadius:12, padding:'11px 14px', display:'flex', alignItems:'center', gap:8 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input placeholder="Buscar por CEP ou cidade" style={{ border:'none', outline:'none', flex:1, fontFamily:F, fontSize:14, color:C.textPrimary, background:'transparent' }} />
+        </div>
+        <div onClick={() => setView(v => v==='list' ? 'map' : 'list')} style={{ width:44, height:44, borderRadius:12, background: view==='map' ? C.medAcai : C.surface, border:`1.5px solid ${view==='map' ? C.medAcai : C.border}`, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition:'all 0.2s', color: view==='map' ? '#F4E6C6' : C.textSecond }}>
+          {view==='list'
+            ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          }
+        </div>
+      </div>
+
+      {/* Filter chips */}
+      <div style={{ display:'flex', gap:8, padding:'0 20px 14px', overflowX:'auto', scrollbarWidth:'none' }}>
+        {filters.map(f => (
+          <div key={f} onClick={() => setFilter(f)} style={{ borderRadius:99, padding:'7px 16px', border:`1.5px solid ${filter===f ? C.lightAcai : C.border}`, background: filter===f ? C.purpleLight : C.surface, cursor:'pointer', flexShrink:0, transition:'all 0.2s' }}>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color: filter===f ? C.lightAcai : C.textSecond, textTransform:'capitalize' }}>{f}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Map placeholder or list */}
+      {view==='map' ? (
+        <div style={{ margin:'0 20px', height:200, borderRadius:16, overflow:'hidden', marginBottom:16, position:'relative' }}>
+          <div style={{ width:'100%', height:'100%', background:`repeating-linear-gradient(-45deg, #E8EDD4 0px, #E8EDD4 10px, #D8E4C0 10px, #D8E4C0 20px)`, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:4 }}>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={C.floresta} strokeWidth="1.6" strokeLinecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span style={{ fontFamily:'monospace', fontSize:10, color:C.floresta }}>mapa · pins das lojas</span>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Store list */}
+      <div style={{ position:'absolute', top: view==='map' ? 340 : 240, bottom:0, left:0, right:0, overflowY:'auto', padding:'0 20px 20px', display:'flex', flexDirection:'column', gap:10 }}>
+        {stores.map((s, i) => (
+          <div key={i} style={{ background:C.surface, borderRadius:16, padding:'16px', border:`1px solid ${C.border}`, opacity: s.open ? 1 : 0.6 }}>
+            <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:8 }}>
+              <div style={{ flex:1, marginRight:10 }}>
+                <div style={{ fontFamily:F, fontWeight:700, fontSize:15, color:C.textPrimary, marginBottom:2 }}>{s.name}</div>
+                <div style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>{s.address}</div>
+              </div>
+              <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:3, flexShrink:0 }}>
+                <div style={{ background: s.open ? C.greenLight : '#FFF0EE', borderRadius:99, padding:'3px 8px' }}>
+                  <span style={{ fontFamily:F, fontSize:10, fontWeight:700, color: s.open ? C.floresta : C.terra }}>{s.open ? 'Aberta' : 'Fechada'}</span>
+                </div>
+                <span style={{ fontFamily:F, fontSize:11, color:C.textMuted }}>{s.dist}</span>
+              </div>
+            </div>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+              <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+                <div style={{ display:'flex', alignItems:'center', gap:3 }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill={C.terra} stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>
+                  <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textPrimary }}>{s.rating}</span>
+                </div>
+                {s.open && <span style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>~{s.wait}</span>}
+                {!s.open && <span style={{ fontFamily:F, fontSize:12, color:C.textMuted }}>{s.hours}</span>}
+              </div>
+              {s.open && (
+                <div style={{ background:`linear-gradient(145deg, #D97050, #CF603A)`, borderRadius:10, padding:'8px 16px', cursor:'pointer', boxShadow:'0 3px 10px rgba(207,96,58,0.3)' }}>
+                  <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color:'#F4E6C6' }}>Pedir aqui</span>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 10 · ENDEREÇO DE ENTREGA
+// ═══════════════════════════════════════════════════════════════
+function Screen10Endereco() {
+  const [selected, setSelected] = React.useState(0);
+  const [addNew, setAddNew] = React.useState(false);
+  const [cepDone, setCepDone] = React.useState(false);
+
+  const addresses = [
+    { label:'Casa', street:'Av. Paulista, 1578', detail:'Ap. 42 · Bela Vista · São Paulo · SP', default:true },
+    { label:'Trabalho', street:'Rua Oscar Freire, 900', detail:'Sala 3 · Jardins · São Paulo · SP', default:false },
+  ];
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <ScreenHeader title="Endereço de entrega" step={3} />
+
+      <div style={{ position:'absolute', top:130, bottom:0, left:0, right:0, overflowY:'auto', padding:'4px 20px 32px', display:'flex', flexDirection:'column', gap:10 }}>
+
+        {/* Saved addresses */}
+        {!addNew && (
+          <>
+            <div style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textMuted, textTransform:'uppercase', letterSpacing:0.8, marginBottom:4 }}>Endereços salvos</div>
+            {addresses.map((a, i) => (
+              <div key={i} onClick={() => setSelected(i)} style={{ background:C.surface, borderRadius:16, padding:'16px', border:`2px solid ${selected===i ? C.lightAcai : C.border}`, cursor:'pointer', display:'flex', alignItems:'center', gap:14, transition:'all 0.2s', boxShadow: selected===i ? `0 0 0 3px ${C.purpleLight}` : 'none' }}>
+                <div style={{ width:40, height:40, borderRadius:12, background: selected===i ? C.purpleLight : C.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={selected===i ? C.lightAcai : C.textMuted} strokeWidth="1.8" strokeLinecap="round">
+                    {a.label==='Casa' ? <><path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></> : <><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></>}
+                  </svg>
+                </div>
+                <div style={{ flex:1 }}>
+                  <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:2 }}>
+                    <span style={{ fontFamily:F, fontWeight:700, fontSize:15, color:C.textPrimary }}>{a.label}</span>
+                    {a.default && <div style={{ background:C.greenLight, borderRadius:99, padding:'1px 7px' }}><span style={{ fontFamily:F, fontSize:10, fontWeight:700, color:C.floresta }}>Padrão</span></div>}
+                  </div>
+                  <div style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textPrimary }}>{a.street}</div>
+                  <div style={{ fontFamily:F, fontSize:11, color:C.textSecond, marginTop:1 }}>{a.detail}</div>
+                </div>
+                <div style={{ width:20, height:20, borderRadius:'50%', border:`2px solid ${selected===i ? C.lightAcai : C.border}`, background: selected===i ? C.lightAcai : 'transparent', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                  {selected===i && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="3.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>}
+                </div>
+              </div>
+            ))}
+
+            {/* Add new */}
+            <div onClick={() => setAddNew(true)} style={{ background:'transparent', borderRadius:16, padding:'16px', border:`1.5px dashed ${C.border}`, cursor:'pointer', display:'flex', alignItems:'center', gap:12 }}>
+              <div style={{ width:40, height:40, borderRadius:12, background:C.surface, border:`1px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textSecond} strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </div>
+              <span style={{ fontFamily:F, fontSize:15, fontWeight:600, color:C.textSecond }}>Adicionar novo endereço</span>
+            </div>
+
+            <div style={{ flex:1 }} />
+            <CTABtn label="Usar este endereço" />
+          </>
+        )}
+
+        {/* New address form */}
+        {addNew && (
+          <>
+            <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:4 }}>
+              <div onClick={() => setAddNew(false)} style={{ width:32, height:32, borderRadius:9, border:`1.5px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={C.textPrimary} strokeWidth="2.2" strokeLinecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+              </div>
+              <span style={{ fontFamily:F, fontWeight:700, fontSize:16, color:C.textPrimary }}>Novo endereço</span>
+            </div>
+
+            {/* CEP */}
+            <div>
+              <label style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textSecond, display:'block', marginBottom:5 }}>CEP</label>
+              <div style={{ display:'flex', gap:8 }}>
+                <div style={{ flex:1, background:C.surface, border:`1.5px solid ${C.border}`, borderRadius:12, padding:'13px 16px' }}>
+                  <input defaultValue={cepDone ? '01310-100' : ''} placeholder="00000-000" style={{ width:'100%', border:'none', outline:'none', fontFamily:F, fontSize:15, color:C.textPrimary, background:'transparent' }} />
+                </div>
+                <div onClick={() => setCepDone(true)} style={{ background:C.medAcai, borderRadius:12, padding:'13px 18px', display:'flex', alignItems:'center', cursor:'pointer' }}>
+                  <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color:'#F4E6C6', whiteSpace:'nowrap' }}>Buscar</span>
+                </div>
+              </div>
+            </div>
+
+            {cepDone && (
+              <>
+                {[['Rua','Av. Paulista',''],['Número','1578',''],['Complemento','Ap. 42','Opcional'],['Bairro','Bela Vista',''],['Cidade','São Paulo',''],['Estado','SP','']].map(([label, val, hint], i) => (
+                  <div key={i}>
+                    <label style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textSecond, display:'block', marginBottom:5 }}>{label} {hint && <span style={{ color:C.textMuted, fontWeight:400 }}>({hint})</span>}</label>
+                    <div style={{ background:C.surface, border:`1.5px solid ${C.border}`, borderRadius:12, padding:'13px 16px' }}>
+                      <input defaultValue={val} style={{ width:'100%', border:'none', outline:'none', fontFamily:F, fontSize:15, color:C.textPrimary, background:'transparent' }} />
+                    </div>
+                  </div>
+                ))}
+                <CTABtn label="Salvar e usar este endereço" />
+              </>
+            )}
+          </>
+        )}
+        <div style={{ height:12 }} />
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 11 · CARDÁPIO
+// ═══════════════════════════════════════════════════════════════
+function Screen11Cardapio() {
+  const [cat, setCat] = React.useState('Tigelas');
+
+  const cats = ['Tigelas','Smoothies','Combos','Bebidas','Toppings'];
+
+  const products = {
+    Tigelas: [
+      { name:'Tigela Tradicional', desc:'Açaí 300ml · granola · banana', price:'R$ 24,90', pts:8, tag:'+ pedido' },
+      { name:'Tigela Premium', desc:'Açaí 400ml · 3 toppings à escolha', price:'R$ 32,90', pts:11, tag:null },
+      { name:'Tigela XL', desc:'Açaí 500ml · 4 toppings · granola extra', price:'R$ 42,90', pts:14, tag:null },
+      { name:'Tigela Tropical', desc:'Açaí 350ml · manga · maracujá · coco', price:'R$ 29,90', pts:10, tag:'Novo' },
+    ],
+    Smoothies: [
+      { name:'Smoothie Açaí', desc:'Açaí + leite de amêndoas 500ml', price:'R$ 18,90', pts:6, tag:null },
+      { name:'Smoothie Power', desc:'Açaí + whey + banana 600ml', price:'R$ 24,90', pts:8, tag:null },
+    ],
+    Combos: [
+      { name:'Combo Duplo', desc:'2 Tigelas Tradicionais + 2 bebidas', price:'R$ 44,90', pts:15, tag:'Oferta' },
+    ],
+    Bebidas: [
+      { name:'Água mineral', desc:'500ml', price:'R$ 5,00', pts:1, tag:null },
+      { name:'Suco natural', desc:'Laranja ou limão 300ml', price:'R$ 9,90', pts:3, tag:null },
+    ],
+    Toppings: [
+      { name:'Granola', desc:'Porção extra 50g', price:'R$ 3,00', pts:1, tag:null },
+      { name:'Leite condensado', desc:'Sachê 30g', price:'R$ 2,00', pts:1, tag:null },
+    ],
+  };
+
+  const list = products[cat] || [];
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <ScreenHeader title="Jungle Berry Pinheiros" step={4} />
+
+      {/* Search */}
+      <div style={{ padding:'0 20px 12px' }}>
+        <div style={{ background:C.surface, border:`1.5px solid ${C.border}`, borderRadius:12, padding:'11px 14px', display:'flex', alignItems:'center', gap:8 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input placeholder="Buscar produto..." style={{ border:'none', outline:'none', flex:1, fontFamily:F, fontSize:14, color:C.textPrimary, background:'transparent' }} />
+        </div>
+      </div>
+
+      {/* Category tabs */}
+      <div style={{ display:'flex', gap:8, padding:'0 20px 14px', overflowX:'auto', scrollbarWidth:'none' }}>
+        {cats.map(c => (
+          <div key={c} onClick={() => setCat(c)} style={{ borderRadius:99, padding:'8px 16px', background: cat===c ? C.medAcai : C.surface, border:`1.5px solid ${cat===c ? C.medAcai : C.border}`, cursor:'pointer', flexShrink:0, transition:'all 0.2s' }}>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color: cat===c ? '#F4E6C6' : C.textSecond }}>{c}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Product list */}
+      <div style={{ position:'absolute', top:248, bottom:0, left:0, right:0, overflowY:'auto', padding:'0 20px 20px', display:'flex', flexDirection:'column', gap:10 }}>
+        {list.map((p, i) => (
+          <div key={i} style={{ background:C.surface, borderRadius:16, border:`1px solid ${C.border}`, display:'flex', overflow:'hidden' }}>
+            <div style={{ flex:1, padding:'14px 14px 14px 16px' }}>
+              <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:3 }}>
+                <span style={{ fontFamily:F, fontWeight:700, fontSize:15, color:C.textPrimary, flex:1 }}>{p.name}</span>
+                {p.tag && <div style={{ background: p.tag==='Novo' ? C.floresta : p.tag==='Oferta' ? C.terra : C.medAcai, borderRadius:99, padding:'2px 8px', marginLeft:8, flexShrink:0 }}><span style={{ fontFamily:F, fontSize:10, fontWeight:700, color:'#F4E6C6' }}>{p.tag}</span></div>}
+              </div>
+              <div style={{ fontFamily:F, fontSize:12, color:C.textSecond, marginBottom:8, lineHeight:1.4 }}>{p.desc}</div>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                <div>
+                  <div style={{ fontFamily:F, fontWeight:800, fontSize:16, color:C.textPrimary }}>{p.price}</div>
+                  <div style={{ display:'flex', alignItems:'center', gap:4, marginTop:2 }}>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={C.floresta} strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                    <span style={{ fontFamily:F, fontSize:10, fontWeight:600, color:C.floresta }}>+{p.pts} pts</span>
+                  </div>
+                </div>
+                <div style={{ width:34, height:34, borderRadius:11, background:`linear-gradient(145deg, #D97050, #CF603A)`, display:'flex', alignItems:'center', justifyContent:'center', color:'#F4E6C6', cursor:'pointer', boxShadow:'0 3px 10px rgba(207,96,58,0.35)' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                </div>
+              </div>
+            </div>
+            {/* Thumbnail */}
+            <div style={{ width:90, background:`repeating-linear-gradient(-45deg, #F4E6C6 0px, #F4E6C6 7px, #EDD8B4 7px, #EDD8B4 14px)`, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <span style={{ fontFamily:'monospace', fontSize:8, color:C.textMuted, writingMode:'vertical-rl', textOrientation:'mixed' }}>foto</span>
+            </div>
+          </div>
+        ))}
+        <div style={{ height:16 }} />
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 12 · DETALHE DO PRODUTO
+// ═══════════════════════════════════════════════════════════════
+function Screen12Detalhe() {
+  const groups = [
+    {
+      name:'Frutas', rule:'Escolha até 3', min:0, max:3,
+      items:[
+        { label:'Banana', price:null },
+        { label:'Morango', price:'+R$ 3,00' },
+        { label:'Manga', price:'+R$ 3,00' },
+        { label:'Uva', price:'+R$ 2,00' },
+        { label:'Kiwi', price:'+R$ 3,00' },
+      ],
+    },
+    {
+      name:'Complementos', rule:'Escolha até 2', min:0, max:2,
+      items:[
+        { label:'Granola', price:null },
+        { label:'Leite condensado', price:'+R$ 2,00' },
+        { label:'Mel', price:'+R$ 2,00' },
+        { label:'Paçoca', price:'+R$ 2,00' },
+      ],
+    },
+  ];
+
+  const [selections, setSelections] = React.useState({ Banana:true, Granola:true, 'Leite condensado':true });
+  const [qty, setQty] = React.useState(1);
+
+  const toggle = (groupName, label, max) => {
+    const groupItems = groups.find(g => g.name===groupName).items.map(i => i.label);
+    const currentCount = groupItems.filter(l => selections[l]).length;
+    setSelections(prev => {
+      if (prev[label]) return { ...prev, [label]:false };
+      if (currentCount >= max) return prev;
+      return { ...prev, [label]:true };
+    });
+  };
+
+  const extras = Object.entries(selections).filter(([,v])=>v).map(([k]) => {
+    for (const g of groups) { const it = g.items.find(i=>i.label===k); if (it?.price) return parseFloat(it.price.replace('+R$ ','').replace(',','.')); }
+    return 0;
+  }).reduce((a,b)=>a+b, 0);
+
+  const total = ((32.90 + extras) * qty).toFixed(2).replace('.',',');
+
+  return (
+    <div style={{ width:390, height:844, background:C.surface, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+
+      {/* Hero */}
+      <ImgPlaceholder height={220} label="açaí bowl · foto do produto" />
+
+      {/* Scrollable */}
+      <div style={{ position:'absolute', top:262, bottom:86, left:0, right:0, overflowY:'auto' }}>
+
+        {/* Header */}
+        <div style={{ padding:'10px 20px 14px' }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
+            <div style={{ width:36, height:36, borderRadius:10, border:`1.5px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textPrimary} strokeWidth="2" strokeLinecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            </div>
+            <span style={{ fontFamily:F, fontWeight:700, fontSize:17, color:C.textPrimary, flex:1 }}>Personalizar pedido</span>
+            <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textMuted }}>5/7</span>
+          </div>
+
+          <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between' }}>
+            <div>
+              <div style={{ fontFamily:F, fontWeight:800, fontSize:22, color:C.textPrimary }}>Tigela Premium</div>
+              <div style={{ fontFamily:F, fontSize:13, color:C.textSecond, marginTop:3 }}>Açaí 400ml · base cremosa</div>
+              <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:6 }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.floresta} strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.floresta }}>+11 pts neste pedido</span>
+              </div>
+            </div>
+            <div style={{ fontFamily:F, fontWeight:800, fontSize:22, color:C.textPrimary, flexShrink:0 }}>R$ 32,90</div>
+          </div>
+        </div>
+
+        <div style={{ height:8, background:C.bg }} />
+
+        {/* Topping groups */}
+        {groups.map((g, gi) => (
+          <div key={gi}>
+            <div style={{ padding:'16px 20px 12px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+              <div>
+                <div style={{ fontFamily:F, fontWeight:700, fontSize:16, color:C.textPrimary }}>{g.name}</div>
+                <div style={{ fontFamily:F, fontSize:12, color:C.textSecond, marginTop:1 }}>{g.rule}</div>
+              </div>
+              <div style={{ background:C.purpleLight, borderRadius:99, padding:'3px 10px' }}>
+                <span style={{ fontFamily:F, fontSize:11, fontWeight:700, color:C.lightAcai }}>
+                  {g.items.filter(it=>selections[it.label]).length}/{g.max}
+                </span>
+              </div>
+            </div>
+            {g.items.map((it, ii) => {
+              const checked = !!selections[it.label];
+              return (
+                <div key={ii} onClick={() => toggle(g.name, it.label, g.max)} style={{ display:'flex', alignItems:'center', padding:'12px 20px', borderBottom:`1px solid ${C.border}`, cursor:'pointer' }}>
+                  <div style={{ width:24, height:24, borderRadius:'50%', border:`2px solid ${checked ? C.lightAcai : C.border}`, background: checked ? C.lightAcai : 'transparent', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginRight:14, transition:'all 0.15s' }}>
+                    {checked && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="3" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>}
+                  </div>
+                  <span style={{ flex:1, fontFamily:F, fontSize:15, fontWeight:500, color:C.textPrimary }}>{it.label}</span>
+                  {it.price && <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textSecond }}>{it.price}</span>}
+                </div>
+              );
+            })}
+            {gi < groups.length-1 && <div style={{ height:8, background:C.bg }} />}
+          </div>
+        ))}
+
+        {/* Loyalty nudge */}
+        <div style={{ padding:'14px 20px' }}>
+          <div style={{ background:'#F4E6C6', borderRadius:12, padding:'10px 14px', display:'flex', alignItems:'center', gap:8, border:`1px solid #E8C898` }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.terra} strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.medAcai }}>+11 pontos neste pedido</span>
+            <div style={{ flex:1 }} />
+            <span style={{ fontFamily:F, fontSize:11, color:C.textSecond }}>2× hoje</span>
+          </div>
+        </div>
+
+        {/* Quantity */}
+        <div style={{ padding:'0 20px 20px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <span style={{ fontFamily:F, fontSize:15, fontWeight:600, color:C.textPrimary }}>Quantidade</span>
+          <div style={{ display:'flex', alignItems:'center', gap:0, background:C.bg, borderRadius:12, border:`1px solid ${C.border}`, overflow:'hidden' }}>
+            <div onClick={() => qty>1 && setQty(q=>q-1)} style={{ width:40, height:40, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', color:C.textSecond }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M5 12h14"/></svg>
+            </div>
+            <div style={{ width:36, height:40, display:'flex', alignItems:'center', justifyContent:'center', borderLeft:`1px solid ${C.border}`, borderRight:`1px solid ${C.border}` }}>
+              <span style={{ fontFamily:F, fontWeight:700, fontSize:15, color:C.textPrimary }}>{qty}</span>
+            </div>
+            <div onClick={() => setQty(q=>q+1)} style={{ width:40, height:40, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', color:C.textSecond }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Sticky CTA */}
+      <div style={{ position:'absolute', bottom:0, left:0, right:0, background:C.surface, borderTop:`1px solid ${C.border}`, padding:'12px 20px 30px' }}>
+        <div style={{ background:`linear-gradient(145deg, #D97050, #CF603A)`, borderRadius:16, padding:'16px 20px', display:'flex', alignItems:'center', justifyContent:'center', gap:8, boxShadow:'0 8px 24px rgba(207,96,58,0.35)', cursor:'pointer' }}>
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:'#F4E6C6' }}>Adicionar à sacola</span>
+          <div style={{ width:4, height:4, borderRadius:'50%', background:'rgba(244,230,198,0.4)' }} />
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:'#F4E6C6' }}>R$ {total}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+// 13 · SACOLA
+// ═══════════════════════════════════════════════════════════════
+function Screen13Sacola() {
+  const [coupon, setCoupon] = React.useState('');
+  const [applied, setApplied] = React.useState(false);
+  const [items, setItems] = React.useState([
+    { name:'Tigela Premium', opts:'Banana · Granola · Leite condensado', price:32.90, qty:1 },
+    { name:'Smoothie Açaí', opts:'Sem toppings', price:18.90, qty:1 },
+  ]);
+
+  const changeQty = (i, delta) => setItems(prev => prev.map((it, idx) => idx===i ? { ...it, qty: Math.max(1, it.qty+delta) } : it));
+  const subtotal = items.reduce((s,it) => s + it.price*it.qty, 0);
+  const discount = applied ? 5 : 0;
+  const delivery = 4.90;
+  const total = (subtotal - discount + delivery).toFixed(2).replace('.',',');
+  const pts = Math.round(subtotal * 0.4);
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <ScreenHeader title="Sua sacola" step={6} />
+
+      <div style={{ position:'absolute', top:130, bottom:86, left:0, right:0, overflowY:'auto' }}>
+
+        {/* Items */}
+        <div style={{ padding:'0 20px', display:'flex', flexDirection:'column', gap:10, marginBottom:16 }}>
+          {items.map((it, i) => (
+            <div key={i} style={{ background:C.surface, borderRadius:16, padding:'14px 16px', border:`1px solid ${C.border}`, display:'flex', gap:12 }}>
+              <div style={{ width:56, height:56, borderRadius:12, background:`repeating-linear-gradient(-45deg, #F4E6C6 0px, #F4E6C6 6px, #EDD8B4 6px, #EDD8B4 12px)`, flexShrink:0 }} />
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:C.textPrimary, marginBottom:2 }}>{it.name}</div>
+                <div style={{ fontFamily:F, fontSize:11, color:C.textSecond, marginBottom:8 }}>{it.opts}</div>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                  <span style={{ fontFamily:F, fontWeight:800, fontSize:15, color:C.textPrimary }}>R$ {(it.price*it.qty).toFixed(2).replace('.',',')}</span>
+                  <div style={{ display:'flex', alignItems:'center', gap:0, background:C.bg, borderRadius:10, border:`1px solid ${C.border}`, overflow:'hidden' }}>
+                    <div onClick={() => changeQty(i,-1)} style={{ width:32, height:32, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', color:C.textSecond }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M5 12h14"/></svg>
+                    </div>
+                    <div style={{ width:28, height:32, display:'flex', alignItems:'center', justifyContent:'center', borderLeft:`1px solid ${C.border}`, borderRight:`1px solid ${C.border}` }}>
+                      <span style={{ fontFamily:F, fontWeight:700, fontSize:14, color:C.textPrimary }}>{it.qty}</span>
+                    </div>
+                    <div onClick={() => changeQty(i,1)} style={{ width:32, height:32, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', color:C.textSecond }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Cross-sell */}
+        <div style={{ marginBottom:16 }}>
+          <div style={{ padding:'0 20px', fontFamily:F, fontSize:13, fontWeight:700, color:C.textSecond, marginBottom:8 }}>Adicionar mais</div>
+          <div style={{ display:'flex', gap:10, overflowX:'auto', padding:'0 20px', scrollbarWidth:'none' }}>
+            {[{n:'Água mineral',p:'R$ 5,00'},{n:'Granola extra',p:'R$ 3,00'},{n:'Suco natural',p:'R$ 9,90'}].map((x,i) => (
+              <div key={i} style={{ minWidth:110, background:C.surface, borderRadius:12, border:`1px solid ${C.border}`, padding:'10px 12px', flexShrink:0, display:'flex', flexDirection:'column', gap:4 }}>
+                <div style={{ width:'100%', height:52, background:`repeating-linear-gradient(-45deg, #F4E6C6 0px, #F4E6C6 6px, #EDD8B4 6px, #EDD8B4 12px)`, borderRadius:8 }} />
+                <span style={{ fontFamily:F, fontSize:11, fontWeight:700, color:C.textPrimary }}>{x.n}</span>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                  <span style={{ fontFamily:F, fontSize:11, fontWeight:800, color:C.textPrimary }}>{x.p}</span>
+                  <div style={{ width:22, height:22, borderRadius:7, background:C.terra, display:'flex', alignItems:'center', justifyContent:'center', color:'#F4E6C6' }}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ height:8, background:C.bg }} />
+
+        {/* Coupon */}
+        <div style={{ padding:'16px 20px', background:C.surface }}>
+          <div style={{ fontFamily:F, fontSize:14, fontWeight:700, color:C.textPrimary, marginBottom:10 }}>Cupom de desconto</div>
+          <div style={{ display:'flex', gap:8 }}>
+            <div style={{ flex:1, background:C.bg, border:`1.5px solid ${applied ? C.floresta : C.border}`, borderRadius:12, padding:'12px 14px' }}>
+              <input value={applied ? 'BEMVINDO5' : coupon} onChange={e=>setCoupon(e.target.value)} placeholder="Digite o código" style={{ width:'100%', border:'none', outline:'none', fontFamily:F, fontSize:14, color:C.textPrimary, background:'transparent' }} />
+            </div>
+            <div onClick={() => { if (coupon==='BEMVINDO5' || !applied) setApplied(a=>!a); if (!applied) setCoupon('BEMVINDO5'); }} style={{ background: applied ? C.floresta : C.medAcai, borderRadius:12, padding:'12px 16px', display:'flex', alignItems:'center', cursor:'pointer' }}>
+              <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color:'#F4E6C6' }}>{applied ? 'Remover' : 'Aplicar'}</span>
+            </div>
+          </div>
+          {applied && <div style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.floresta, marginTop:6 }}>✓ Cupom BEMVINDO5 aplicado · R$ 5,00 de desconto</div>}
+        </div>
+
+        <div style={{ height:8, background:C.bg }} />
+
+        {/* Summary */}
+        <div style={{ padding:'16px 20px', background:C.surface }}>
+          {[['Subtotal', `R$ ${subtotal.toFixed(2).replace('.',',')}`], ['Desconto', applied ? '− R$ 5,00' : 'R$ 0,00'], ['Taxa de entrega', `R$ ${delivery.toFixed(2).replace('.',',')}`]].map(([k,v],i) => (
+            <div key={i} style={{ display:'flex', justifyContent:'space-between', marginBottom:8 }}>
+              <span style={{ fontFamily:F, fontSize:14, color:C.textSecond }}>{k}</span>
+              <span style={{ fontFamily:F, fontSize:14, fontWeight:600, color: k==='Desconto' && applied ? C.floresta : C.textPrimary }}>{v}</span>
+            </div>
+          ))}
+          <div style={{ height:1, background:C.border, margin:'10px 0' }} />
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline' }}>
+            <span style={{ fontFamily:F, fontSize:16, fontWeight:700, color:C.textPrimary }}>Total</span>
+            <span style={{ fontFamily:F, fontSize:20, fontWeight:800, color:C.textPrimary }}>R$ {total}</span>
+          </div>
+          <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:6 }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.floresta} strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.floresta }}>+{pts} pontos serão creditados após a confirmação</span>
+          </div>
+        </div>
+        <div style={{ height:20 }} />
+      </div>
+
+      <div style={{ position:'absolute', bottom:0, left:0, right:0, background:C.surface, borderTop:`1px solid ${C.border}`, padding:'12px 20px 30px' }}>
+        <div style={{ background:`linear-gradient(145deg, #D97050, #CF603A)`, borderRadius:16, padding:'16px', display:'flex', alignItems:'center', justifyContent:'center', gap:8, boxShadow:'0 8px 24px rgba(207,96,58,0.35)', cursor:'pointer' }}>
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:'#F4E6C6' }}>Ir para pagamento · R$ {total}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 14 · PAGAMENTO
+// ═══════════════════════════════════════════════════════════════
+function Screen14Pagamento() {
+  const [method, setMethod] = React.useState('pix');
+
+  const methods = [
+    { id:'pix',      label:'PIX',               sub:'Aprovação instantânea · recomendado', icon:'P', badge:'Recomendado' },
+    { id:'credit',   label:'Cartão de crédito', sub:'Mastercard ···· 4242',               icon:'C', badge:null },
+    { id:'debit',    label:'Cartão de débito',  sub:'Adicionar novo cartão',               icon:'D', badge:null },
+    { id:'cashback', label:'Cashback',           sub:'Saldo disponível: R$ 4,50',          icon:'C', badge:null },
+    { id:'voucher',  label:'Vale-compras',       sub:'Saldo disponível: R$ 0,00',          icon:'V', badge:null, disabled:true },
+    { id:'store',    label:'Pagar na retirada',  sub:'Dinheiro ou cartão na loja',         icon:'L', badge:null },
+  ];
+
+  const iconColor = { pix:'#69703D', credit:'#1565C0', debit:'#2E7D32', cashback:'#CF603A', voucher:'#BFA8A0', store:'#511927' };
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <ScreenHeader title="Forma de pagamento" step={6} />
+
+      <div style={{ position:'absolute', top:130, bottom:90, left:0, right:0, overflowY:'auto', padding:'4px 20px 20px', display:'flex', flexDirection:'column', gap:10 }}>
+        <div style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textMuted, textTransform:'uppercase', letterSpacing:0.8, marginBottom:2 }}>Selecione o método</div>
+
+        {methods.map(m => (
+          <div key={m.id} onClick={() => !m.disabled && setMethod(m.id)} style={{ background:C.surface, borderRadius:14, padding:'14px 16px', border:`2px solid ${method===m.id ? C.lightAcai : C.border}`, cursor: m.disabled ? 'not-allowed' : 'pointer', display:'flex', alignItems:'center', gap:14, opacity: m.disabled ? 0.45 : 1, transition:'all 0.2s', boxShadow: method===m.id ? `0 0 0 3px ${C.purpleLight}` : 'none' }}>
+            <div style={{ width:44, height:44, borderRadius:13, background: method===m.id ? C.purpleLight : C.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, transition:'background 0.2s' }}>
+              <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color: method===m.id ? C.lightAcai : C.textMuted }}>{m.icon}</span>
+            </div>
+            <div style={{ flex:1 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:7, marginBottom:2 }}>
+                <span style={{ fontFamily:F, fontWeight:700, fontSize:15, color:C.textPrimary }}>{m.label}</span>
+                {m.badge && <div style={{ background:C.greenLight, borderRadius:99, padding:'2px 7px' }}><span style={{ fontFamily:F, fontSize:10, fontWeight:700, color:C.floresta }}>{m.badge}</span></div>}
+              </div>
+              <span style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>{m.sub}</span>
+            </div>
+            <div style={{ width:20, height:20, borderRadius:'50%', border:`2px solid ${method===m.id ? C.lightAcai : C.border}`, background: method===m.id ? C.lightAcai : 'transparent', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, transition:'all 0.2s' }}>
+              {method===m.id && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="3.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>}
+            </div>
+          </div>
+        ))}
+
+        <div style={{ background:C.surface, borderRadius:14, padding:'14px 16px', border:`1px solid ${C.border}`, marginTop:4 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
+            <span style={{ fontFamily:F, fontSize:13, color:C.textSecond }}>Total a pagar</span>
+            <span style={{ fontFamily:F, fontSize:20, fontWeight:800, color:C.textPrimary }}>R$ 46,80</span>
+          </div>
+          <span style={{ fontFamily:F, fontSize:11, color:C.textMuted }}>Inclui taxa de entrega · desconto BEMVINDO5 aplicado</span>
+        </div>
+      </div>
+
+      <div style={{ position:'absolute', bottom:0, left:0, right:0, background:C.surface, borderTop:`1px solid ${C.border}`, padding:'12px 20px 30px' }}>
+        <div style={{ background:'linear-gradient(145deg, #D97050, #CF603A)', borderRadius:16, padding:'16px', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 8px 24px rgba(207,96,58,0.35)', cursor:'pointer' }}>
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:'#F4E6C6' }}>Confirmar pagamento · R$ 46,80</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =======================================================
+// 15 · CONFIRMAÇÃO DO PEDIDO
+// =======================================================
+function Screen15Confirmacao() {
+  const [ptsDone, setPtsDone] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setPtsDone(true), 800); return () => clearTimeout(t); }, []);
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden', display:'flex', flexDirection:'column' }}>
+      <StatusBar />
+      <div style={{ flex:1, overflowY:'auto', padding:'20px 20px 32px', display:'flex', flexDirection:'column', alignItems:'center' }}>
+        <div style={{ width:88, height:88, borderRadius:'50%', background:'linear-gradient(145deg, #69703D, #4A5020)', display:'flex', alignItems:'center', justifyContent:'center', marginTop:16, marginBottom:16, boxShadow:'0 12px 36px rgba(105,112,61,0.45)' }}>
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </div>
+        <div style={{ fontFamily:F, fontWeight:800, fontSize:24, color:C.textPrimary, textAlign:'center', marginBottom:4 }}>Pedido confirmado!</div>
+        <div style={{ fontFamily:F, fontSize:14, color:C.textSecond, textAlign:'center', marginBottom:6 }}>Número do pedido</div>
+        <div style={{ fontFamily:F, fontWeight:800, fontSize:28, color:C.medAcai, marginBottom:20 }}>#4892</div>
+
+        <div style={{ background: ptsDone ? C.greenLight : C.bg, border:`1.5px solid ${ptsDone ? C.floresta : C.border}`, borderRadius:14, padding:'12px 20px', display:'flex', alignItems:'center', gap:10, marginBottom:24, transition:'all 0.5s', width:'100%' }}>
+          <div style={{ width:40, height:40, borderRadius:12, background: ptsDone ? C.floresta : C.border, display:'flex', alignItems:'center', justifyContent:'center', transition:'background 0.5s' }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          </div>
+          <div>
+            <div style={{ fontFamily:F, fontWeight:800, fontSize:18, color: ptsDone ? C.floresta : C.textMuted, transition:'color 0.5s' }}>+17 pontos {ptsDone ? 'creditados!' : '...'}</div>
+            <div style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>Novo saldo: 1.257 pts · Silver</div>
+          </div>
+        </div>
+
+        <div style={{ width:'100%', background:C.surface, borderRadius:16, border:`1px solid ${C.border}`, padding:'16px', marginBottom:16 }}>
+          <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:C.textPrimary, marginBottom:12 }}>Resumo do pedido</div>
+          {[['Loja','Jungle Berry Pinheiros'],['Modo','Retirada na loja'],['Itens','Tigela Premium + Smoothie'],['Pagamento','PIX'],['Total pago','R$ 46,80']].map(([k,v],i) => (
+            <div key={i} style={{ display:'flex', justifyContent:'space-between', marginBottom:i<4?8:0 }}>
+              <span style={{ fontFamily:F, fontSize:13, color:C.textSecond }}>{k}</span>
+              <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textPrimary }}>{v}</span>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ width:'100%', background:`linear-gradient(135deg, ${C.medAcai}, ${C.lightAcai})`, borderRadius:16, padding:'16px', marginBottom:24, display:'flex', alignItems:'center', gap:14 }}>
+          <div style={{ width:44, height:44, borderRadius:13, background:'rgba(244,230,198,0.15)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div>
+            <div style={{ fontFamily:F, fontWeight:800, fontSize:18, color:'#F4E6C6' }}>Pronto em ~20 min</div>
+            <div style={{ fontFamily:F, fontSize:12, color:'rgba(244,230,198,0.75)' }}>Acompanhe o preparo em tempo real</div>
+          </div>
+        </div>
+
+        <div style={{ width:'100%', background:'linear-gradient(145deg, #D97050, #CF603A)', borderRadius:16, padding:'16px', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 8px 24px rgba(207,96,58,0.35)', cursor:'pointer' }}>
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:'#F4E6C6' }}>Acompanhar pedido →</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =======================================================
+// 16 · ACOMPANHAMENTO EM TEMPO REAL
+// =======================================================
+function Screen16Acompanhamento() {
+  const steps = [
+    { label:'Recebido', done:true,  active:false },
+    { label:'Em preparo', done:false, active:true  },
+    { label:'Pronto',   done:false, active:false },
+    { label:'Retirado', done:false, active:false },
+  ];
+  const [pulse, setPulse] = React.useState(true);
+  React.useEffect(() => { const t = setInterval(() => setPulse(p=>!p), 900); return () => clearInterval(t); }, []);
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <div style={{ padding:'10px 20px 0' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:4 }}>
+          <div style={{ width:36, height:36, borderRadius:10, border:`1.5px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center', background:C.surface }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textPrimary} strokeWidth="2" strokeLinecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          </div>
+          <span style={{ fontFamily:F, fontWeight:700, fontSize:17, color:C.textPrimary, flex:1 }}>Pedido #4892</span>
+          <div style={{ background:C.greenLight, borderRadius:99, padding:'4px 10px', display:'flex', alignItems:'center', gap:5 }}>
+            <div style={{ width:6, height:6, borderRadius:'50%', background:C.floresta, opacity: pulse ? 1 : 0.3, transition:'opacity 0.4s' }} />
+            <span style={{ fontFamily:F, fontSize:11, fontWeight:700, color:C.floresta }}>Ao vivo</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ position:'absolute', top:106, bottom:0, left:0, right:0, overflowY:'auto', padding:'12px 20px 24px' }}>
+        <div style={{ background:C.surface, borderRadius:20, padding:'20px', border:`1px solid ${C.border}`, marginBottom:14 }}>
+          <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:20, position:'relative' }}>
+            <div style={{ position:'absolute', top:20, left:'12.5%', right:'12.5%', height:3, background:C.border, zIndex:0 }}>
+              <div style={{ width:'38%', height:'100%', background:C.floresta, borderRadius:99 }} />
+            </div>
+            {steps.map((s, i) => (
+              <div key={i} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:8, flex:1, zIndex:1 }}>
+                <div style={{ width:40, height:40, borderRadius:'50%', background: s.done ? C.floresta : s.active ? C.lightAcai : C.bg, border:`3px solid ${s.done ? C.floresta : s.active ? C.lightAcai : C.border}`, display:'flex', alignItems:'center', justifyContent:'center', transition:'all 0.3s', boxShadow: s.active ? `0 0 0 ${pulse?6:3}px rgba(145,41,66,0.18)` : 'none' }}>
+                  {s.done ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="3" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg> : <div style={{ width:10, height:10, borderRadius:'50%', background: s.active ? '#F4E6C6' : C.border }} />}
+                </div>
+                <span style={{ fontFamily:F, fontSize:10, fontWeight:700, color: s.done ? C.floresta : s.active ? C.lightAcai : C.textMuted, textAlign:'center', lineHeight:1.2 }}>{s.label}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ background:C.bg, borderRadius:12, padding:'12px 14px', display:'flex', alignItems:'center', gap:10 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.lightAcai} strokeWidth="2" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <div>
+              <div style={{ fontFamily:F, fontWeight:700, fontSize:13, color:C.textPrimary }}>Em preparo na cozinha</div>
+              <div style={{ fontFamily:F, fontSize:11, color:C.textSecond }}>Jungle Berry Pinheiros · Retirada</div>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ background:`linear-gradient(135deg, ${C.medAcai}, ${C.lightAcai})`, borderRadius:16, padding:'16px', marginBottom:14, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <div>
+            <div style={{ fontFamily:F, fontSize:12, color:'rgba(244,230,198,0.7)', marginBottom:2 }}>Previsão de preparo</div>
+            <div style={{ fontFamily:F, fontWeight:800, fontSize:22, color:'#F4E6C6' }}>~12 minutos</div>
+          </div>
+          <div style={{ textAlign:'right' }}>
+            <div style={{ fontFamily:F, fontSize:12, color:'rgba(244,230,198,0.7)', marginBottom:2 }}>Pronto às</div>
+            <div style={{ fontFamily:F, fontWeight:800, fontSize:22, color:'#F4E6C6' }}>09:53</div>
+          </div>
+        </div>
+
+        <div style={{ background:C.surface, borderRadius:16, padding:'16px', border:`1px solid ${C.border}`, marginBottom:14 }}>
+          <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:C.textPrimary, marginBottom:10 }}>Itens do pedido</div>
+          {[{n:'1x Tigela Premium',s:'Banana · Granola · Leite condensado'},{n:'1x Smoothie Açaí',s:'Sem toppings'}].map((it,i)=>(
+            <div key={i} style={{ display:'flex', gap:10, marginBottom:i<1?10:0 }}>
+              <div style={{ width:8, height:8, borderRadius:'50%', background:C.terra, marginTop:5, flexShrink:0 }} />
+              <div><div style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textPrimary }}>{it.n}</div><div style={{ fontFamily:F, fontSize:11, color:C.textSecond }}>{it.s}</div></div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ background:C.surface, borderRadius:16, padding:'14px 16px', border:`1px solid ${C.border}`, display:'flex', alignItems:'center', gap:12, cursor:'pointer' }}>
+          <div style={{ width:40, height:40, borderRadius:12, background:C.bg, display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={C.textSecond} strokeWidth="1.8" strokeLinecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div style={{ flex:1 }}>
+            <div style={{ fontFamily:F, fontWeight:600, fontSize:14, color:C.textPrimary }}>Fale conosco</div>
+            <div style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>Problema com o pedido?</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =======================================================
+// 17 · PIX QR CODE
+// =======================================================
+function Screen17PIX() {
+  const [copied, setCopied] = React.useState(false);
+  const [seconds, setSeconds] = React.useState(895);
+  React.useEffect(() => { const t = setInterval(() => setSeconds(s => s>0 ? s-1 : 0), 1000); return () => clearInterval(t); }, []);
+  const min = String(Math.floor(seconds/60)).padStart(2,'0');
+  const sec = String(seconds%60).padStart(2,'0');
+  const copy = () => { setCopied(true); setTimeout(()=>setCopied(false),2000); };
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden', display:'flex', flexDirection:'column' }}>
+      <StatusBar />
+      <div style={{ padding:'10px 20px 16px', display:'flex', alignItems:'center', gap:12 }}>
+        <div style={{ width:36, height:36, borderRadius:10, border:`1.5px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center', background:C.surface }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textPrimary} strokeWidth="2" strokeLinecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        </div>
+        <div style={{ flex:1 }}>
+          <div style={{ fontFamily:F, fontWeight:700, fontSize:17, color:C.textPrimary }}>Pagamento PIX</div>
+          <div style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>Pedido #4892 · R$ 46,80</div>
+        </div>
+      </div>
+
+      <div style={{ flex:1, overflowY:'auto', padding:'0 20px 32px', display:'flex', flexDirection:'column', alignItems:'center', gap:14 }}>
+        <div style={{ width:'100%', background:C.surface, borderRadius:14, padding:'12px 16px', border:`1.5px solid ${seconds>0 ? C.floresta : C.terra}`, display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ width:8, height:8, borderRadius:'50%', background: seconds>0 ? C.floresta : C.terra }} />
+          <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color: seconds>0 ? C.floresta : C.terra }}>
+            {seconds>0 ? 'Aguardando pagamento...' : 'QR Code expirado'}
+          </span>
+          <div style={{ flex:1 }} />
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:C.textPrimary, fontVariantNumeric:'tabular-nums' }}>{min}:{sec}</span>
+        </div>
+
+        <div style={{ background:C.surface, borderRadius:20, padding:20, border:`1px solid ${C.border}`, width:'100%', display:'flex', flexDirection:'column', alignItems:'center', gap:14 }}>
+          <div style={{ width:200, height:200, background:'repeating-conic-gradient(#000 0% 25%, #fff 0% 50%)', backgroundSize:'20px 20px', borderRadius:8, opacity: seconds>0 ? 1 : 0.3 }} />
+          <div style={{ fontFamily:F, fontSize:12, color:C.textSecond, textAlign:'center' }}>Escaneie com o app do seu banco ou carteira digital</div>
+        </div>
+
+        <div style={{ width:'100%', background:C.surface, borderRadius:14, border:`1px solid ${C.border}`, overflow:'hidden' }}>
+          <div style={{ padding:'10px 14px', borderBottom:`1px solid ${C.border}` }}>
+            <div style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textSecond, marginBottom:4 }}>PIX Copia e Cola</div>
+            <div style={{ fontFamily:'monospace', fontSize:10, color:C.textPrimary, wordBreak:'break-all', lineHeight:1.5 }}>00020126580014BR.GOV.BCB.PIX0136a7d1b52a-4c88...</div>
+          </div>
+          <div onClick={copy} style={{ padding:'12px 14px', display:'flex', alignItems:'center', justifyContent:'center', gap:8, cursor:'pointer', background: copied ? C.greenLight : C.surface, transition:'background 0.2s' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={copied ? C.floresta : C.textSecond} strokeWidth="1.8" strokeLinecap="round">
+              {copied ? <path d="M20 6L9 17l-5-5"/> : <><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>}
+            </svg>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color: copied ? C.floresta : C.textSecond }}>{copied ? 'Copiado!' : 'Copiar código'}</span>
+          </div>
+        </div>
+
+        <div style={{ width:'100%', display:'flex', flexDirection:'column', gap:10 }}>
+          {[['Abra seu banco ou carteira','App, internet banking ou carteira digital'],['Escolha pagar via PIX','QR Code ou copia e cola'],['Confirme o valor','R$ 46,80 para Jungle Berry'],['Confirmação automática','Pedido iniciado em segundos']].map(([t,s],i)=>(
+            <div key={i} style={{ display:'flex', gap:12 }}>
+              <div style={{ width:22, height:22, borderRadius:'50%', background:C.purpleLight, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginTop:1 }}>
+                <span style={{ fontFamily:F, fontSize:11, fontWeight:800, color:C.lightAcai }}>{i+1}</span>
+              </div>
+              <div><div style={{ fontFamily:F, fontSize:13, fontWeight:700, color:C.textPrimary }}>{t}</div><div style={{ fontFamily:F, fontSize:11, color:C.textSecond }}>{s}</div></div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ width:'100%', display:'flex', flexDirection:'column', gap:10 }}>
+          <div style={{ background:C.bg, border:`1.5px solid ${C.border}`, borderRadius:14, padding:'14px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+            <span style={{ fontFamily:F, fontSize:14, fontWeight:600, color:C.textSecond }}>Escolher outro método de pagamento</span>
+          </div>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.terra, cursor:'pointer' }}>Cancelar pedido</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Phone Frame ──────────────────────────────────────────────
+function PhoneFrame({ label, children }) {
+  return (
+    <div className="screen-col">
+      <div className="screen-label">{label}</div>
+      <div className="phone-bezel">
+        <div className="dynamic-island" />
+        <div className="btn-right" /><div className="btn-left-1" /><div className="btn-left-2" /><div className="btn-left-3" />
+        <div className="phone-screen">
+          {children}
+          <div className="home-indicator" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────
+function App() {
+  React.useEffect(() => {
+    const el = document.getElementById('canvas');
+    let drag=false, sx, sy, sl, st;
+    el.addEventListener('mousedown', e => { if (['INPUT','BUTTON','LABEL'].includes(e.target.tagName)) return; drag=true; sx=e.pageX-el.offsetLeft; sy=e.pageY-el.offsetTop; sl=el.scrollLeft; st=el.scrollTop; });
+    el.addEventListener('mousemove', e => { if (!drag) return; e.preventDefault(); el.scrollLeft=sl-(e.pageX-el.offsetLeft-sx); el.scrollTop=st-(e.pageY-el.offsetTop-sy); });
+    el.addEventListener('mouseup', ()=>drag=false);
+    el.addEventListener('mouseleave', ()=>drag=false);
+  }, []);
+
+  return (
+    <>
+      <PhoneFrame label="08 · Seleção de Modo"><Screen08Modo /></PhoneFrame>
+      <PhoneFrame label="09 · Lista de Lojas"><Screen09Lojas /></PhoneFrame>
+      <PhoneFrame label="10 · Endereço de Entrega"><Screen10Endereco /></PhoneFrame>
+      <PhoneFrame label="11 · Cardápio"><Screen11Cardapio /></PhoneFrame>
+      <PhoneFrame label="12 · Detalhe do Produto"><Screen12Detalhe /></PhoneFrame>
+      <PhoneFrame label="13 · Sacola"><Screen13Sacola /></PhoneFrame>
+      <PhoneFrame label="14 · Pagamento"><Screen14Pagamento /></PhoneFrame>
+      <PhoneFrame label="15 · Confirmação"><Screen15Confirmacao /></PhoneFrame>
+      <PhoneFrame label="16 · Acompanhamento"><Screen16Acompanhamento /></PhoneFrame>
+      <PhoneFrame label="17 · PIX QR Code"><Screen17PIX /></PhoneFrame>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('canvas')).render(<App />);
+</script>
+</body>
+</html>
+, badge:null },
+    { id:'voucher',  label:'Vale-compras',       sub:'Saldo disponível: R$ 0,00',          icon:'V', badge:null, disabled:true },
+    { id:'store',    label:'Pagar na retirada',  sub:'Dinheiro ou cartão na loja',         icon:'🏪', badge:null },
+  ];
+
+  const iconColor = { pix:'#69703D', credit:'#1565C0', debit:'#2E7D32', cashback:'#CF603A', voucher:'#BFA8A0', store:'#511927' };
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <ScreenHeader title="Forma de pagamento" step={6} />
+
+      <div style={{ position:'absolute', top:130, bottom:90, left:0, right:0, overflowY:'auto', padding:'4px 20px 20px', display:'flex', flexDirection:'column', gap:10 }}>
+
+        <div style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textMuted, textTransform:'uppercase', letterSpacing:0.8, marginBottom:2 }}>Selecione o método</div>
+
+        {methods.map(m => (
+          <div key={m.id} onClick={() => !m.disabled && setMethod(m.id)} style={{ background:C.surface, borderRadius:14, padding:'14px 16px', border:`2px solid ${method===m.id ? C.lightAcai : C.border}`, cursor: m.disabled ? 'not-allowed' : 'pointer', display:'flex', alignItems:'center', gap:14, opacity: m.disabled ? 0.45 : 1, transition:'all 0.2s', boxShadow: method===m.id ? `0 0 0 3px ${C.purpleLight}` : 'none' }}>
+            <div style={{ width:44, height:44, borderRadius:13, background: method===m.id ? C.purpleLight : C.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, transition:'background 0.2s' }}>
+              <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color: method===m.id ? C.lightAcai : C.textMuted }}>{m.icon}</span>
+            </div>
+            <div style={{ flex:1 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:7, marginBottom:2 }}>
+                <span style={{ fontFamily:F, fontWeight:700, fontSize:15, color:C.textPrimary }}>{m.label}</span>
+                {m.badge && <div style={{ background:C.greenLight, borderRadius:99, padding:'2px 7px' }}><span style={{ fontFamily:F, fontSize:10, fontWeight:700, color:C.floresta }}>{m.badge}</span></div>}
+              </div>
+              <span style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>{m.sub}</span>
+            </div>
+            <div style={{ width:20, height:20, borderRadius:'50%', border:`2px solid ${method===m.id ? C.lightAcai : C.border}`, background: method===m.id ? C.lightAcai : 'transparent', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, transition:'all 0.2s' }}>
+              {method===m.id && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="3.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>}
+            </div>
+          </div>
+        ))}
+
+        {/* Order total */}
+        <div style={{ background:C.surface, borderRadius:14, padding:'14px 16px', border:`1px solid ${C.border}`, marginTop:4 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
+            <span style={{ fontFamily:F, fontSize:13, color:C.textSecond }}>Total a pagar</span>
+            <span style={{ fontFamily:F, fontSize:20, fontWeight:800, color:C.textPrimary }}>R$ 46,80</span>
+          </div>
+          <span style={{ fontFamily:F, fontSize:11, color:C.textMuted }}>Inclui taxa de entrega · desconto BEMVINDO5 aplicado</span>
+        </div>
+      </div>
+
+      <div style={{ position:'absolute', bottom:0, left:0, right:0, background:C.surface, borderTop:`1px solid ${C.border}`, padding:'12px 20px 30px' }}>
+        <div style={{ background:`linear-gradient(145deg, #D97050, #CF603A)`, borderRadius:16, padding:'16px', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 8px 24px rgba(207,96,58,0.35)', cursor:'pointer' }}>
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:'#F4E6C6' }}>Confirmar pagamento · R$ 46,80</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 15 · CONFIRMAÇÃO DO PEDIDO
+// ═══════════════════════════════════════════════════════════════
+function Screen15Confirmacao() {
+  const [ptsDone, setPtsDone] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setPtsDone(true), 800); return () => clearTimeout(t); }, []);
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden', display:'flex', flexDirection:'column' }}>
+      <StatusBar />
+
+      <div style={{ flex:1, overflowY:'auto', padding:'20px 20px 32px', display:'flex', flexDirection:'column', alignItems:'center' }}>
+
+        {/* Success icon */}
+        <div style={{ width:88, height:88, borderRadius:'50%', background:`linear-gradient(145deg, ${C.floresta}, #4A5020)`, display:'flex', alignItems:'center', justifyContent:'center', marginTop:16, marginBottom:16, boxShadow:`0 12px 36px rgba(105,112,61,0.45)` }}>
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </div>
+
+        <div style={{ fontFamily:F, fontWeight:800, fontSize:24, color:C.textPrimary, textAlign:'center', marginBottom:4 }}>Pedido confirmado!</div>
+        <div style={{ fontFamily:F, fontSize:14, color:C.textSecond, textAlign:'center', marginBottom:6 }}>Número do pedido</div>
+        <div style={{ fontFamily:F, fontWeight:800, fontSize:28, color:C.medAcai, marginBottom:20 }}>#4892</div>
+
+        {/* Points badge */}
+        <div style={{ background: ptsDone ? C.greenLight : C.bg, border:`1.5px solid ${ptsDone ? C.floresta : C.border}`, borderRadius:14, padding:'12px 20px', display:'flex', alignItems:'center', gap:10, marginBottom:24, transition:'all 0.5s', width:'100%' }}>
+          <div style={{ width:40, height:40, borderRadius:12, background: ptsDone ? C.floresta : C.border, display:'flex', alignItems:'center', justifyContent:'center', transition:'background 0.5s' }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          </div>
+          <div>
+            <div style={{ fontFamily:F, fontWeight:800, fontSize:18, color: ptsDone ? C.floresta : C.textMuted, transition:'color 0.5s' }}>+17 pontos {ptsDone ? 'creditados!' : '...'}</div>
+            <div style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>Novo saldo: 1.257 pts · Silver</div>
+          </div>
+        </div>
+
+        {/* Order summary card */}
+        <div style={{ width:'100%', background:C.surface, borderRadius:16, border:`1px solid ${C.border}`, padding:'16px', marginBottom:16 }}>
+          <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:C.textPrimary, marginBottom:12 }}>Resumo do pedido</div>
+          {[['Loja','Jungle Berry Pinheiros'],['Modo','Retirada na loja'],['Itens','Tigela Premium + Smoothie Açaí'],['Pagamento','PIX'],['Total pago','R$ 46,80']].map(([k,v],i) => (
+            <div key={i} style={{ display:'flex', justifyContent:'space-between', marginBottom:i<4?8:0 }}>
+              <span style={{ fontFamily:F, fontSize:13, color:C.textSecond }}>{k}</span>
+              <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textPrimary, textAlign:'right', maxWidth:200 }}>{v}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Time estimate */}
+        <div style={{ width:'100%', background:`linear-gradient(135deg, ${C.medAcai}, ${C.lightAcai})`, borderRadius:16, padding:'16px', marginBottom:24, display:'flex', alignItems:'center', gap:14 }}>
+          <div style={{ width:44, height:44, borderRadius:13, background:'rgba(244,230,198,0.15)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div>
+            <div style={{ fontFamily:F, fontWeight:800, fontSize:18, color:'#F4E6C6' }}>Pronto em ~20 min</div>
+            <div style={{ fontFamily:F, fontSize:12, color:'rgba(244,230,198,0.75)' }}>Acompanhe o preparo em tempo real</div>
+          </div>
+        </div>
+
+        <div style={{ width:'100%', background:`linear-gradient(145deg, #D97050, #CF603A)`, borderRadius:16, padding:'16px', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 8px 24px rgba(207,96,58,0.35)', cursor:'pointer' }}>
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:'#F4E6C6' }}>Acompanhar pedido →</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 16 · ACOMPANHAMENTO EM TEMPO REAL
+// ═══════════════════════════════════════════════════════════════
+function Screen16Acompanhamento() {
+  const steps = [
+    { id:'recebido',  label:'Recebido',   done:true,  active:false },
+    { id:'preparo',   label:'Em preparo', done:false, active:true  },
+    { id:'pronto',    label:'Pronto',     done:false, active:false },
+    { id:'entregue',  label:'Retirado',   done:false, active:false },
+  ];
+
+  const [pulse, setPulse] = React.useState(true);
+  React.useEffect(() => { const t = setInterval(() => setPulse(p=>!p), 1000); return () => clearInterval(t); }, []);
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+
+      {/* Header */}
+      <div style={{ padding:'10px 20px 0' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:4 }}>
+          <div style={{ width:36, height:36, borderRadius:10, border:`1.5px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center', background:C.surface }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textPrimary} strokeWidth="2" strokeLinecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          </div>
+          <span style={{ fontFamily:F, fontWeight:700, fontSize:17, color:C.textPrimary, flex:1 }}>Pedido #4892</span>
+          <div style={{ background:C.greenLight, borderRadius:99, padding:'4px 10px', display:'flex', alignItems:'center', gap:5 }}>
+            <div style={{ width:6, height:6, borderRadius:'50%', background:C.floresta, opacity: pulse ? 1 : 0.3, transition:'opacity 0.4s' }} />
+            <span style={{ fontFamily:F, fontSize:11, fontWeight:700, color:C.floresta }}>Ao vivo</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ position:'absolute', top:106, bottom:0, left:0, right:0, overflowY:'auto', padding:'12px 20px 24px' }}>
+
+        {/* Status steps */}
+        <div style={{ background:C.surface, borderRadius:20, padding:'20px', border:`1px solid ${C.border}`, marginBottom:14 }}>
+          <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:20, position:'relative' }}>
+            {/* Connecting line */}
+            <div style={{ position:'absolute', top:20, left:'12.5%', right:'12.5%', height:3, background:C.border, zIndex:0 }}>
+              <div style={{ width:'38%', height:'100%', background:C.floresta, borderRadius:99 }} />
+            </div>
+            {steps.map((s, i) => (
+              <div key={i} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:8, flex:1, zIndex:1 }}>
+                <div style={{ width:40, height:40, borderRadius:'50%', background: s.done ? C.floresta : s.active ? C.lightAcai : C.bg, border:`3px solid ${s.done ? C.floresta : s.active ? C.lightAcai : C.border}`, display:'flex', alignItems:'center', justifyContent:'center', transition:'all 0.3s', boxShadow: s.active ? `0 0 0 ${pulse?6:3}px rgba(145,41,66,0.18)` : 'none' }}>
+                  {s.done
+                    ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="3" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                    : <div style={{ width:10, height:10, borderRadius:'50%', background: s.active ? '#F4E6C6' : C.border }} />
+                  }
+                </div>
+                <span style={{ fontFamily:F, fontSize:10, fontWeight:700, color: s.done ? C.floresta : s.active ? C.lightAcai : C.textMuted, textAlign:'center', lineHeight:1.2 }}>{s.label}</span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ background:C.bg, borderRadius:12, padding:'12px 14px', display:'flex', alignItems:'center', gap:10 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.lightAcai} strokeWidth="2" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <div>
+              <div style={{ fontFamily:F, fontWeight:700, fontSize:13, color:C.textPrimary }}>Em preparo na cozinha</div>
+              <div style={{ fontFamily:F, fontSize:11, color:C.textSecond }}>Jungle Berry Pinheiros · Retirada</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Time estimate */}
+        <div style={{ background:`linear-gradient(135deg, ${C.medAcai}, ${C.lightAcai})`, borderRadius:16, padding:'16px', marginBottom:14, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <div>
+            <div style={{ fontFamily:F, fontSize:12, color:'rgba(244,230,198,0.7)', marginBottom:2 }}>Previsão de preparo</div>
+            <div style={{ fontFamily:F, fontWeight:800, fontSize:22, color:'#F4E6C6' }}>~12 minutos</div>
+          </div>
+          <div style={{ textAlign:'right' }}>
+            <div style={{ fontFamily:F, fontSize:12, color:'rgba(244,230,198,0.7)', marginBottom:2 }}>Pronto às</div>
+            <div style={{ fontFamily:F, fontWeight:800, fontSize:22, color:'#F4E6C6' }}>09:53</div>
+          </div>
+        </div>
+
+        {/* Pickup instructions */}
+        <div style={{ background:C.surface, borderRadius:16, padding:'16px', border:`1px solid ${C.border}`, marginBottom:14 }}>
+          <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:C.textPrimary, marginBottom:10 }}>Instruções de retirada</div>
+          <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
+            <div style={{ width:32, height:32, borderRadius:9, background:C.purpleLight, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.lightAcai} strokeWidth="1.8" strokeLinecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <div>
+              <div style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textPrimary }}>Rua dos Pinheiros, 488</div>
+              <div style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>Retire no balcão com o número #4892</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Items summary */}
+        <div style={{ background:C.surface, borderRadius:16, padding:'16px', border:`1px solid ${C.border}`, marginBottom:14 }}>
+          <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:C.textPrimary, marginBottom:10 }}>Itens do pedido</div>
+          {[{n:'1× Tigela Premium',s:'Banana · Granola · Leite condensado'},{n:'1× Smoothie Açaí',s:'Sem toppings'}].map((it,i)=>(
+            <div key={i} style={{ display:'flex', gap:10, marginBottom:i<1?10:0 }}>
+              <div style={{ width:8, height:8, borderRadius:'50%', background:C.terra, marginTop:5, flexShrink:0 }} />
+              <div>
+                <div style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textPrimary }}>{it.n}</div>
+                <div style={{ fontFamily:F, fontSize:11, color:C.textSecond }}>{it.s}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Support */}
+        <div style={{ background:C.surface, borderRadius:16, padding:'14px 16px', border:`1px solid ${C.border}`, display:'flex', alignItems:'center', gap:12, cursor:'pointer' }}>
+          <div style={{ width:40, height:40, borderRadius:12, background:C.bg, display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={C.textSecond} strokeWidth="1.8" strokeLinecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div style={{ flex:1 }}>
+            <div style={{ fontFamily:F, fontWeight:600, fontSize:14, color:C.textPrimary }}>Fale conosco</div>
+            <div style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>Problema com o pedido? Fala com a gente</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 17 · PIX QR CODE
+// ═══════════════════════════════════════════════════════════════
+function Screen17PIX() {
+  const [copied, setCopied] = React.useState(false);
+  const [seconds, setSeconds] = React.useState(895);
+
+  React.useEffect(() => {
+    const t = setInterval(() => setSeconds(s => s>0 ? s-1 : 0), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const min = String(Math.floor(seconds/60)).padStart(2,'0');
+  const sec = String(seconds%60).padStart(2,'0');
+  const pixKey = '00020126580014BR.GOV.BCB.PIX0136a7d1b52a-4c88-4c5e-91e1-1c47d61280635204000053039865802BR5920JUNGLE BERRY LTDA6009SAO PAULO62140510PEDIDO489263049F4A';
+
+  const copy = () => { setCopied(true); setTimeout(()=>setCopied(false),2000); };
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden', display:'flex', flexDirection:'column' }}>
+      <StatusBar />
+
+      {/* Header */}
+      <div style={{ padding:'10px 20px 16px', display:'flex', alignItems:'center', gap:12 }}>
+        <div style={{ width:36, height:36, borderRadius:10, border:`1.5px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center', background:C.surface }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textPrimary} strokeWidth="2" strokeLinecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        </div>
+        <div style={{ flex:1 }}>
+          <div style={{ fontFamily:F, fontWeight:700, fontSize:17, color:C.textPrimary }}>Pagamento PIX</div>
+          <div style={{ fontFamily:F, fontSize:12, color:C.textSecond }}>Pedido #4892 · R$ 46,80</div>
+        </div>
+      </div>
+
+      <div style={{ flex:1, overflowY:'auto', padding:'0 20px 32px', display:'flex', flexDirection:'column', alignItems:'center', gap:16 }}>
+
+        {/* Waiting indicator */}
+        <div style={{ width:'100%', background:C.surface, borderRadius:14, padding:'12px 16px', border:`1.5px solid ${seconds>0 ? C.floresta : C.terra}`, display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ width:8, height:8, borderRadius:'50%', background: seconds>0 ? C.floresta : C.terra, animation:'none' }} />
+          <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color: seconds>0 ? C.floresta : C.terra }}>
+            {seconds>0 ? 'Aguardando pagamento...' : 'QR Code expirado'}
+          </span>
+          <div style={{ flex:1 }} />
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color: seconds>0 ? C.textPrimary : C.terra, fontVariantNumeric:'tabular-nums' }}>{min}:{sec}</span>
+        </div>
+
+        {/* QR Code placeholder */}
+        <div style={{ background:C.surface, borderRadius:20, padding:20, border:`1px solid ${C.border}`, width:'100%', display:'flex', flexDirection:'column', alignItems:'center', gap:14 }}>
+          <div style={{ width:220, height:220, background:`repeating-conic-gradient(#000 0% 25%, #fff 0% 50%)`, backgroundSize:'22px 22px', borderRadius:8, opacity: seconds>0 ? 1 : 0.3, filter:'contrast(1.1)' }} />
+          <div style={{ fontFamily:F, fontSize:12, color:C.textSecond, textAlign:'center' }}>Escaneie com o app do seu banco ou carteira digital</div>
+        </div>
+
+        {/* Copy paste */}
+        <div style={{ width:'100%', background:C.surface, borderRadius:14, border:`1px solid ${C.border}`, overflow:'hidden' }}>
+          <div style={{ padding:'10px 14px', borderBottom:`1px solid ${C.border}` }}>
+            <div style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textSecond, marginBottom:4 }}>PIX Copia e Cola</div>
+            <div style={{ fontFamily:'monospace', fontSize:10, color:C.textPrimary, wordBreak:'break-all', lineHeight:1.5 }}>{pixKey.substring(0,60)}...</div>
+          </div>
+          <div onClick={copy} style={{ padding:'12px 14px', display:'flex', alignItems:'center', justifyContent:'center', gap:8, cursor:'pointer', background: copied ? C.greenLight : C.surface, transition:'background 0.2s' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={copied ? C.floresta : C.textSecond} strokeWidth="1.8" strokeLinecap="round">
+              {copied ? <path d="M20 6L9 17l-5-5"/> : <><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>}
+            </svg>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color: copied ? C.floresta : C.textSecond }}>{copied ? 'Copiado!' : 'Copiar código'}</span>
+          </div>
+        </div>
+
+        {/* Instructions */}
+        <div style={{ width:'100%' }}>
+          {[['Abra seu banco ou carteira','App, internet banking ou carteirinha digital'],['Escolha pagar via PIX','QR Code ou copia e cola'],['Confirme o valor e pague','R$ 46,80 para Jungle Berry'],['Pronto! Confirmação automática','Seu pedido será iniciado em segundos']].map(([t,s],i)=>(
+            <div key={i} style={{ display:'flex', gap:12, marginBottom:i<3?12:0 }}>
+              <div style={{ width:24, height:24, borderRadius:'50%', background:C.purpleLight, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginTop:1 }}>
+                <span style={{ fontFamily:F, fontSize:11, fontWeight:800, color:C.lightAcai }}>{i+1}</span>
+              </div>
+              <div>
+                <div style={{ fontFamily:F, fontSize:13, fontWeight:700, color:C.textPrimary }}>{t}</div>
+                <div style={{ fontFamily:F, fontSize:11, color:C.textSecond }}>{s}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Cancel */}
+        <div style={{ width:'100%', display:'flex', flexDirection:'column', gap:10 }}>
+          <div style={{ background:C.bg, border:`1.5px solid ${C.border}`, borderRadius:14, padding:'14px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+            <span style={{ fontFamily:F, fontSize:14, fontWeight:600, color:C.textSecond }}>Escolher outro método de pagamento</span>
+          </div>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.terra, cursor:'pointer' }}>Cancelar pedido</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Phone Frame ──────────────────────────────────────────────
+function PhoneFrame({ label, children }) {
+  return (
+    <div className="screen-col">
+      <div className="screen-label">{label}</div>
+      <div className="phone-bezel">
+        <div className="dynamic-island" />
+        <div className="btn-right" /><div className="btn-left-1" /><div className="btn-left-2" /><div className="btn-left-3" />
+        <div className="phone-screen">
+          {children}
+          <div className="home-indicator" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────
+function App() {
+  React.useEffect(() => {
+    const el = document.getElementById('canvas');
+    let drag=false, sx, sy, sl, st;
+    el.addEventListener('mousedown', e => { if (['INPUT','BUTTON','LABEL'].includes(e.target.tagName)) return; drag=true; sx=e.pageX-el.offsetLeft; sy=e.pageY-el.offsetTop; sl=el.scrollLeft; st=el.scrollTop; });
+    el.addEventListener('mousemove', e => { if (!drag) return; e.preventDefault(); el.scrollLeft=sl-(e.pageX-el.offsetLeft-sx); el.scrollTop=st-(e.pageY-el.offsetTop-sy); });
+    el.addEventListener('mouseup', ()=>drag=false);
+    el.addEventListener('mouseleave', ()=>drag=false);
+  }, []);
+
+  return (
+    <>
+      <PhoneFrame label="08 · Seleção de Modo"><Screen08Modo /></PhoneFrame>
+      <PhoneFrame label="09 · Lista de Lojas"><Screen09Lojas /></PhoneFrame>
+      <PhoneFrame label="10 · Endereço de Entrega"><Screen10Endereco /></PhoneFrame>
+      <PhoneFrame label="11 · Cardápio"><Screen11Cardapio /></PhoneFrame>
+      <PhoneFrame label="12 · Detalhe do Produto"><Screen12Detalhe /></PhoneFrame>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('canvas')).render(<App />);
+</script>
+</body>
+</html>

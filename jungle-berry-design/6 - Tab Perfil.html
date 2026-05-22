@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jungle Berry — Tab Perfil · Parte 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { background: #1A0A08; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  ::-webkit-scrollbar { display: none; }
+  .canvas-bg-label { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.22); letter-spacing: 2px; text-transform: uppercase; pointer-events: none; white-space: nowrap; z-index: 999; }
+  .canvas-wrapper { display: flex; align-items: flex-start; gap: 32px; padding: 64px 60px 80px; overflow: auto; width: 100%; height: 100%; cursor: grab; user-select: none; }
+  .canvas-wrapper:active { cursor: grabbing; }
+  .screen-col { display: flex; flex-direction: column; align-items: center; gap: 14px; flex-shrink: 0; }
+  .screen-label { background: rgba(145,41,66,0.22); border: 1px solid rgba(145,41,66,0.35); border-radius: 99px; padding: 5px 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.65); letter-spacing: 0.3px; white-space: nowrap; }
+  .phone-bezel { width: 414px; background: #1A1A1A; border-radius: 54px; padding: 12px; box-shadow: 0 0 0 1.5px #3A3A3A, 0 0 0 3px #222, 0 40px 80px rgba(0,0,0,0.65); position: relative; }
+  .dynamic-island { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 120px; height: 34px; background: #000; border-radius: 20px; z-index: 30; }
+  .phone-screen { width: 390px; height: 844px; border-radius: 44px; overflow: hidden; position: relative; background: #FAF5EE; }
+  .home-indicator { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; background: rgba(0,0,0,0.22); border-radius: 99px; z-index: 200; }
+  .btn-right  { position: absolute; right: -3px; top: 130px; width: 3px; height: 80px; background: #2A2A2A; border-radius: 0 2px 2px 0; }
+  .btn-left-1 { position: absolute; left: -3px; top: 100px; width: 3px; height: 34px; background: #2A2A2A; border-radius: 2px 0 0 2px; }
+  .btn-left-2 { position: absolute; left: -3px; top: 152px; width: 3px; height: 66px; background: #2A2A2A; border-radius: 2px 0 0 2px; }
+  .btn-left-3 { position: absolute; left: -3px; top: 232px; width: 3px; height: 66px; background: #2A2A2A; border-radius: 2px 0 0 2px; }
+  input { font-family: 'Plus Jakarta Sans', sans-serif !important; }
+</style>
+</head>
+<body>
+<div class="canvas-bg-label">Jungle Berry · Tab Perfil · Telas 25–31</div>
+<div class="canvas-wrapper" id="canvas"></div>
+
+<script type="text/babel">
+const C = {
+  darkAcai:'#2B0D16', medAcai:'#511927', lightAcai:'#912942',
+  sol:'#F4E6C6', floresta:'#69703D', terra:'#CF603A',
+  textPrimary:'#2B0D16', textSecond:'#7A4050', textMuted:'#BFA8A0',
+  bg:'#FAF5EE', surface:'#FFFFFF', border:'#EDE0D0',
+  purpleLight:'#F5E0E6', greenLight:'#E8EDD4', redLight:'#FFF0EE',
+};
+const F = "'Plus Jakarta Sans', system-ui, sans-serif";
+
+function StatusBar({ dark=false }) {
+  const c = dark ? '#F4E6C6' : C.darkAcai;
+  return (
+    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'14px 24px 8px', zIndex:20, position:'relative' }}>
+      <span style={{ fontFamily:F, fontWeight:700, fontSize:15.5, color:c }}>9:41</span>
+      <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+        <svg width="18" height="12" viewBox="0 0 18 12" fill={c}><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="4.5" y="4.5" width="3" height="7.5" rx="0.8"/><rect x="9" y="2" width="3" height="10" rx="0.8"/><rect x="13.5" y="0" width="3" height="12" rx="0.8"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke={c} strokeWidth="1.5" strokeLinecap="round"><path d="M8 9.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" fill={c} stroke="none"/><path d="M4.5 7C5.6 5.8 6.7 5.2 8 5.2S10.4 5.8 11.5 7"/><path d="M1.5 4.5C3.2 2.7 5.5 1.5 8 1.5S12.8 2.7 14.5 4.5"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3" stroke={c} strokeOpacity="0.4" fill="none"/><rect x="2" y="2" width="18" height="8" rx="1.5" fill={c}/><path d="M24 4v4c.9-.4 1.5-1.1 1.5-2S24.9 4.4 24 4Z" fill={c} opacity="0.4"/></svg>
+      </div>
+    </div>
+  );
+}
+
+function BackHeader({ title, subtitle }) {
+  return (
+    <div style={{ padding:'10px 20px 16px', display:'flex', alignItems:'center', gap:12 }}>
+      <div style={{ width:36, height:36, borderRadius:10, border:`1.5px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center', background:C.surface, flexShrink:0 }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textPrimary} strokeWidth="2" strokeLinecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      </div>
+      <div>
+        <div style={{ fontFamily:F, fontWeight:700, fontSize:17, color:C.textPrimary }}>{title}</div>
+        {subtitle && <div style={{ fontFamily:F, fontSize:12, color:C.textSecond, marginTop:1 }}>{subtitle}</div>}
+      </div>
+    </div>
+  );
+}
+
+function TabBar() {
+  const tabs = [
+    { id:'home',   label:'Home',   icon:<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg> },
+    { id:'cupons', label:'Cupons', icon:<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 15l6-6"/><circle cx="9.5" cy="9.5" r="0.5" fill="currentColor"/><circle cx="14.5" cy="14.5" r="0.5" fill="currentColor"/><path d="M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1a1 1 0 0 0 0 2v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-1a1 1 0 0 0 0-2z"/></svg> },
+    { id:'pedido', fab:true, label:'Pedido', icon:<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> },
+    { id:'clube',  label:'Clube',  icon:<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg> },
+    { id:'perfil', label:'Perfil', icon:<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg> },
+  ];
+  return (
+    <div style={{ position:'absolute', bottom:0, left:0, right:0, background:C.surface, borderTop:`1px solid ${C.border}`, paddingBottom:28, display:'flex', alignItems:'center', justifyContent:'space-around', zIndex:100 }}>
+      {tabs.map(t => {
+        const active = t.id === 'perfil';
+        if (t.fab) return (
+          <div key={t.id} style={{ display:'flex', flexDirection:'column', alignItems:'center', marginTop:-22 }}>
+            <div style={{ width:56, height:56, borderRadius:18, background:'linear-gradient(145deg, #D97050, #CF603A)', display:'flex', alignItems:'center', justifyContent:'center', color:'#F4E6C6', boxShadow:'0 8px 24px rgba(207,96,58,0.45)' }}>{t.icon}</div>
+            <span style={{ fontFamily:F, fontSize:10, fontWeight:600, color:C.terra, marginTop:4 }}>Pedido</span>
+          </div>
+        );
+        return (
+          <div key={t.id} style={{ display:'flex', flexDirection:'column', alignItems:'center', paddingTop:10, gap:3, color: active ? C.medAcai : C.textMuted }}>
+            {t.icon}
+            <span style={{ fontFamily:F, fontSize:10, fontWeight: active ? 700 : 500 }}>{t.label}</span>
+            {active && <div style={{ width:4, height:4, borderRadius:'50%', background:C.medAcai, marginTop:-2 }} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Field({ label, value, editable=true, type='text' }) {
+  return (
+    <div style={{ marginBottom:14 }}>
+      <label style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textSecond, display:'block', marginBottom:5 }}>{label}</label>
+      <div style={{ background: editable ? C.surface : C.bg, border:`1.5px solid ${editable ? C.border : 'transparent'}`, borderRadius:12, padding:'13px 16px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+        <input defaultValue={value} type={type} readOnly={!editable} style={{ flex:1, border:'none', outline:'none', fontFamily:F, fontSize:15, color: editable ? C.textPrimary : C.textMuted, background:'transparent' }} />
+        {!editable && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="2" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>}
+      </div>
+    </div>
+  );
+}
+
+function Chevron() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 25 · PERFIL PRINCIPAL
+// ═══════════════════════════════════════════════════════════════
+function Screen25Perfil() {
+  const menuGroups = [
+    {
+      items: [
+        { label:'Dados pessoais',    sub:'Nome, e-mail, telefone', icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> },
+        { label:'Endereços',         sub:'2 endereços salvos',     icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> },
+        { label:'Meus pedidos',      sub:'8 pedidos realizados',   icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> },
+      ],
+    },
+    {
+      items: [
+        { label:'Notificações',      sub:'Gerenciar alertas',      icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> },
+        { label:'Fale conosco',      sub:'Suporte e dúvidas',      icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> },
+        { label:'FAQ / Termos',       sub:'Ajuda e políticas',     icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17" strokeWidth="2.5"/></svg> },
+      ],
+    },
+  ];
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <div style={{ position:'absolute', top:42, bottom:83, left:0, right:0, overflowY:'auto' }}>
+
+        {/* Profile hero */}
+        <div style={{ background:'linear-gradient(160deg, #2B0D16 0%, #511927 100%)', padding:'24px 20px 28px', position:'relative', overflow:'hidden' }}>
+          <div style={{ position:'absolute', top:-30, right:-30, width:120, height:120, borderRadius:'50%', background:'rgba(255,255,255,0.05)' }} />
+          <div style={{ display:'flex', alignItems:'center', gap:16, position:'relative', zIndex:1 }}>
+            {/* Avatar */}
+            <div style={{ position:'relative' }}>
+              <div style={{ width:72, height:72, borderRadius:'50%', background:'linear-gradient(145deg, #912942, #6B1A30)', border:'3px solid rgba(244,230,198,0.3)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+                <span style={{ fontFamily:F, fontWeight:800, fontSize:24, color:'#F4E6C6' }}>JS</span>
+              </div>
+              {/* Edit badge */}
+              <div style={{ position:'absolute', bottom:0, right:0, width:24, height:24, borderRadius:'50%', background:C.terra, border:`2px solid #511927`, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </div>
+            </div>
+
+            <div style={{ flex:1 }}>
+              <div style={{ fontFamily:F, fontWeight:800, fontSize:20, color:'#F4E6C6', marginBottom:3 }}>João Silva</div>
+              <div style={{ fontFamily:F, fontSize:13, color:'rgba(244,230,198,0.65)', marginBottom:6 }}>joao@email.com</div>
+              <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                <div style={{ display:'flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.12)', borderRadius:99, padding:'4px 10px' }}>
+                  <div style={{ width:14, height:14, borderRadius:'50%', background:'radial-gradient(circle at 35% 30%, #B0B3BEdd, #9B9EA8)' }} />
+                  <span style={{ fontFamily:F, fontSize:11, fontWeight:700, color:'#F4E6C6' }}>Silver</span>
+                </div>
+                <div style={{ display:'flex', alignItems:'center', gap:4, background:'rgba(255,255,255,0.12)', borderRadius:99, padding:'4px 10px' }}>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                  <span style={{ fontFamily:F, fontSize:11, fontWeight:700, color:'#F4E6C6' }}>1.240 pts</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Menu groups */}
+        <div style={{ padding:'16px 20px 0', display:'flex', flexDirection:'column', gap:12 }}>
+          {menuGroups.map((group, gi) => (
+            <div key={gi} style={{ background:C.surface, borderRadius:16, border:`1px solid ${C.border}`, overflow:'hidden' }}>
+              {group.items.map((item, ii) => (
+                <div key={ii} style={{ display:'flex', alignItems:'center', gap:14, padding:'14px 16px', borderBottom: ii < group.items.length-1 ? `1px solid ${C.border}` : 'none', cursor:'pointer' }}>
+                  <div style={{ width:38, height:38, borderRadius:11, background:C.bg, display:'flex', alignItems:'center', justifyContent:'center', color:C.lightAcai, flexShrink:0 }}>
+                    {item.icon}
+                  </div>
+                  <div style={{ flex:1 }}>
+                    <div style={{ fontFamily:F, fontWeight:600, fontSize:15, color:C.textPrimary }}>{item.label}</div>
+                    <div style={{ fontFamily:F, fontSize:12, color:C.textSecond, marginTop:1 }}>{item.sub}</div>
+                  </div>
+                  <Chevron />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        {/* Version + logout */}
+        <div style={{ padding:'16px 20px 24px' }}>
+          <div style={{ background:C.surface, borderRadius:16, border:`1px solid ${C.border}`, overflow:'hidden' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'center', padding:'14px', cursor:'pointer', gap:8 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.terra} strokeWidth="1.8" strokeLinecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span style={{ fontFamily:F, fontSize:15, fontWeight:700, color:C.terra }}>Sair da conta</span>
+            </div>
+          </div>
+          <div style={{ textAlign:'center', marginTop:12 }}>
+            <span style={{ fontFamily:F, fontSize:11, color:C.textMuted }}>Jungle Berry v2.4.1 · Made in Brazil</span>
+          </div>
+        </div>
+      </div>
+      <TabBar />
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 26 · DADOS PESSOAIS
+// ═══════════════════════════════════════════════════════════════
+function Screen26DadosPessoais() {
+  const [saved, setSaved] = React.useState(false);
+  const [showPwd, setShowPwd] = React.useState(false);
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <BackHeader title="Dados pessoais" />
+
+      <div style={{ position:'absolute', top:106, bottom:0, left:0, right:0, overflowY:'auto', padding:'4px 20px 40px' }}>
+
+        {/* Avatar edit */}
+        <div style={{ display:'flex', flexDirection:'column', alignItems:'center', marginBottom:24, gap:10 }}>
+          <div style={{ position:'relative' }}>
+            <div style={{ width:80, height:80, borderRadius:'50%', background:'linear-gradient(145deg, #912942, #6B1A30)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+              <span style={{ fontFamily:F, fontWeight:800, fontSize:28, color:'#F4E6C6' }}>JS</span>
+            </div>
+            <div style={{ position:'absolute', bottom:0, right:0, width:28, height:28, borderRadius:'50%', background:C.terra, border:`2px solid ${C.bg}`, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </div>
+          </div>
+          <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.lightAcai, cursor:'pointer' }}>Alterar foto</span>
+        </div>
+
+        {/* Personal fields */}
+        <div style={{ background:C.surface, borderRadius:16, padding:'16px', border:`1px solid ${C.border}`, marginBottom:14 }}>
+          <div style={{ fontFamily:F, fontSize:12, fontWeight:700, color:C.textMuted, textTransform:'uppercase', letterSpacing:0.8, marginBottom:14 }}>Informações pessoais</div>
+          <Field label="Nome completo" value="João da Silva" />
+          <Field label="E-mail" value="joao@email.com" type="email" />
+          <Field label="Telefone" value="(11) 99999-4242" />
+          <Field label="CPF" value="123.456.789-00" editable={false} />
+        </div>
+
+        {/* Linked logins */}
+        <div style={{ background:C.surface, borderRadius:16, padding:'16px', border:`1px solid ${C.border}`, marginBottom:14 }}>
+          <div style={{ fontFamily:F, fontSize:12, fontWeight:700, color:C.textMuted, textTransform:'uppercase', letterSpacing:0.8, marginBottom:14 }}>Logins vinculados</div>
+
+          {[
+            { label:'Apple', connected:true,  icon:<svg width="18" height="20" viewBox="0 0 17 20" fill={C.textPrimary}><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg> },
+            { label:'Google', connected:false, icon:<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg> },
+          ].map((l, i) => (
+            <div key={i} style={{ display:'flex', alignItems:'center', gap:12, paddingBottom: i<1?14:0, marginBottom:i<1?14:0, borderBottom:i<1?`1px solid ${C.border}`:'none' }}>
+              <div style={{ width:36, height:36, borderRadius:10, background:C.bg, display:'flex', alignItems:'center', justifyContent:'center' }}>{l.icon}</div>
+              <div style={{ flex:1 }}>
+                <div style={{ fontFamily:F, fontWeight:600, fontSize:14, color:C.textPrimary }}>{l.label}</div>
+                <div style={{ fontFamily:F, fontSize:12, color: l.connected ? C.floresta : C.textMuted }}>{l.connected ? 'Conectado' : 'Não conectado'}</div>
+              </div>
+              <div style={{ background: l.connected ? C.redLight : C.purpleLight, borderRadius:99, padding:'5px 12px', cursor:'pointer' }}>
+                <span style={{ fontFamily:F, fontSize:12, fontWeight:700, color: l.connected ? C.terra : C.lightAcai }}>{l.connected ? 'Desvincular' : 'Vincular'}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Password */}
+        <div style={{ background:C.surface, borderRadius:16, padding:'14px 16px', border:`1px solid ${C.border}`, marginBottom:20, display:'flex', alignItems:'center', gap:12, cursor:'pointer' }} onClick={() => setShowPwd(!showPwd)}>
+          <div style={{ width:36, height:36, borderRadius:10, background:C.bg, display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.lightAcai} strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <span style={{ flex:1, fontFamily:F, fontWeight:600, fontSize:15, color:C.textPrimary }}>Alterar senha</span>
+          <Chevron />
+        </div>
+
+        {/* Save CTA */}
+        <div onClick={() => { setSaved(true); setTimeout(()=>setSaved(false),2000); }} style={{ background: saved ? 'linear-gradient(145deg, #69703D, #4A5020)' : 'linear-gradient(145deg, #D97050, #CF603A)', borderRadius:16, padding:'16px', display:'flex', alignItems:'center', justifyContent:'center', gap:8, boxShadow: saved ? '0 8px 24px rgba(105,112,61,0.35)' : '0 8px 24px rgba(207,96,58,0.35)', cursor:'pointer', transition:'all 0.3s' }}>
+          {saved && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>}
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:15, color:'#F4E6C6' }}>{saved ? 'Alterações salvas!' : 'Salvar alterações'}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 27 · ENDEREÇOS
+// ═══════════════════════════════════════════════════════════════
+function Screen27Enderecos() {
+  const [addNew, setAddNew] = React.useState(false);
+  const [cepDone, setCepDone] = React.useState(false);
+  const [defaultAddr, setDefaultAddr] = React.useState(0);
+
+  const addresses = [
+    { label:'Casa',     icon:'home',   street:'Av. Paulista, 1578',    detail:'Ap. 42 · Bela Vista · São Paulo · SP 01310-100' },
+    { label:'Trabalho', icon:'work',   street:'Rua Oscar Freire, 900', detail:'Sala 3 · Jardins · São Paulo · SP 01426-001' },
+  ];
+
+  const HomeIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg>;
+  const WorkIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>;
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <BackHeader title="Endereços" subtitle={`${addresses.length} endereços salvos`} />
+
+      <div style={{ position:'absolute', top:106, bottom:0, left:0, right:0, overflowY:'auto', padding:'4px 20px 32px', display:'flex', flexDirection:'column', gap:10 }}>
+
+        {!addNew ? (
+          <>
+            {addresses.map((a, i) => (
+              <div key={i} style={{ background:C.surface, borderRadius:16, border:`1px solid ${defaultAddr===i ? C.lightAcai : C.border}`, overflow:'hidden', boxShadow: defaultAddr===i ? `0 0 0 3px ${C.purpleLight}` : 'none', transition:'all 0.2s' }}>
+                <div style={{ padding:'14px 16px', display:'flex', alignItems:'flex-start', gap:12 }}>
+                  <div style={{ width:40, height:40, borderRadius:12, background: defaultAddr===i ? C.purpleLight : C.bg, display:'flex', alignItems:'center', justifyContent:'center', color: defaultAddr===i ? C.lightAcai : C.textMuted, flexShrink:0, transition:'all 0.2s' }}>
+                    {a.icon==='home' ? <HomeIcon /> : <WorkIcon />}
+                  </div>
+                  <div style={{ flex:1 }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:2 }}>
+                      <span style={{ fontFamily:F, fontWeight:700, fontSize:15, color:C.textPrimary }}>{a.label}</span>
+                      {defaultAddr===i && <div style={{ background:C.greenLight, borderRadius:99, padding:'2px 7px' }}><span style={{ fontFamily:F, fontSize:10, fontWeight:700, color:C.floresta }}>Padrão</span></div>}
+                    </div>
+                    <div style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textPrimary, marginBottom:2 }}>{a.street}</div>
+                    <div style={{ fontFamily:F, fontSize:11, color:C.textSecond }}>{a.detail}</div>
+                  </div>
+                </div>
+                <div style={{ borderTop:`1px solid ${C.border}`, display:'flex' }}>
+                  {defaultAddr!==i && (
+                    <div onClick={() => setDefaultAddr(i)} style={{ flex:1, padding:'10px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', borderRight:`1px solid ${C.border}` }}>
+                      <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.lightAcai }}>Definir padrão</span>
+                    </div>
+                  )}
+                  <div style={{ flex:1, padding:'10px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', borderRight:`1px solid ${C.border}` }}>
+                    <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textSecond }}>Editar</span>
+                  </div>
+                  <div style={{ flex:1, padding:'10px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+                    <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.terra }}>Excluir</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {/* Add new */}
+            <div onClick={() => setAddNew(true)} style={{ background:'transparent', borderRadius:16, padding:'16px', border:`1.5px dashed ${C.border}`, cursor:'pointer', display:'flex', alignItems:'center', gap:12 }}>
+              <div style={{ width:40, height:40, borderRadius:12, background:C.surface, border:`1px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textSecond} strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </div>
+              <span style={{ fontFamily:F, fontSize:15, fontWeight:600, color:C.textSecond }}>+ Adicionar endereço</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:4 }}>
+              <div onClick={() => { setAddNew(false); setCepDone(false); }} style={{ width:32, height:32, borderRadius:9, border:`1.5px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={C.textPrimary} strokeWidth="2.2" strokeLinecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+              </div>
+              <span style={{ fontFamily:F, fontWeight:700, fontSize:16, color:C.textPrimary }}>Novo endereço</span>
+            </div>
+
+            <div>
+              <label style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textSecond, display:'block', marginBottom:5 }}>CEP</label>
+              <div style={{ display:'flex', gap:8 }}>
+                <div style={{ flex:1, background:C.surface, border:`1.5px solid ${C.border}`, borderRadius:12, padding:'13px 16px' }}>
+                  <input defaultValue={cepDone ? '01310-100' : ''} placeholder="00000-000" style={{ width:'100%', border:'none', outline:'none', fontFamily:F, fontSize:15, color:C.textPrimary, background:'transparent' }} />
+                </div>
+                <div onClick={() => setCepDone(true)} style={{ background:C.medAcai, borderRadius:12, padding:'13px 18px', display:'flex', alignItems:'center', cursor:'pointer' }}>
+                  <span style={{ fontFamily:F, fontSize:13, fontWeight:700, color:'#F4E6C6', whiteSpace:'nowrap' }}>Buscar</span>
+                </div>
+              </div>
+            </div>
+
+            {cepDone && (
+              <>
+                {[['Rua','Av. Paulista'],['Número',''],['Complemento',''],['Bairro','Bela Vista'],['Cidade','São Paulo'],['Estado','SP']].map(([label, val], i) => (
+                  <div key={i}>
+                    <label style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textSecond, display:'block', marginBottom:5 }}>{label}</label>
+                    <div style={{ background:C.surface, border:`1.5px solid ${C.border}`, borderRadius:12, padding:'13px 16px', marginBottom:10 }}>
+                      <input defaultValue={val} placeholder={label} style={{ width:'100%', border:'none', outline:'none', fontFamily:F, fontSize:15, color:C.textPrimary, background:'transparent' }} />
+                    </div>
+                  </div>
+                ))}
+                <div style={{ background:'linear-gradient(145deg, #D97050, #CF603A)', borderRadius:16, padding:'15px', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 6px 20px rgba(207,96,58,0.35)', cursor:'pointer' }}>
+                  <span style={{ fontFamily:F, fontWeight:700, fontSize:15, color:'#F4E6C6' }}>Salvar endereço</span>
+                </div>
+              </>
+            )}
+          </>
+        )}
+        <div style={{ height:20 }} />
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 28 · MEUS PEDIDOS
+// ═══════════════════════════════════════════════════════════════
+function Screen28MeusPedidos() {
+  const [filter, setFilter] = React.useState('concluídos');
+  const [reordering, setReordering] = React.useState(null);
+
+  const orders = [
+    { id:'#4892', store:'Pinheiros', date:'22 mai', items:'Tigela Premium + Smoothie', mode:'Retirada', value:'R$ 46,80', status:'concluídos', pts:17 },
+    { id:'#4751', store:'Jardins',   date:'15 mai', items:'Tigela Tradicional',        mode:'Delivery', value:'R$ 29,80', status:'concluídos', pts:8 },
+    { id:'#4613', store:'Pinheiros', date:'08 mai', items:'Tigela XL + Granola extra', mode:'Retirada', value:'R$ 47,90', status:'concluídos', pts:14 },
+    { id:'#4502', store:'V. Madalena',date:'01 mai', items:'Smoothie Açaí × 2',       mode:'Delivery', value:'R$ 37,80', status:'cancelados', pts:0 },
+  ];
+
+  const filtered = orders.filter(o => o.status === filter);
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <BackHeader title="Meus pedidos" subtitle="8 pedidos realizados" />
+
+      {/* Filter tabs */}
+      <div style={{ padding:'0 20px 14px', display:'flex', gap:8 }}>
+        {['em andamento','concluídos','cancelados'].map(f => (
+          <div key={f} onClick={() => setFilter(f)} style={{ borderRadius:99, padding:'7px 14px', background: filter===f ? C.medAcai : C.surface, border:`1.5px solid ${filter===f ? C.medAcai : C.border}`, cursor:'pointer', flexShrink:0, transition:'all 0.2s' }}>
+            <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color: filter===f ? '#F4E6C6' : C.textSecond, textTransform:'capitalize' }}>{f}</span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ position:'absolute', top:200, bottom:0, left:0, right:0, overflowY:'auto', padding:'0 20px 20px', display:'flex', flexDirection:'column', gap:12 }}>
+        {filter === 'em andamento' && (
+          <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:200, gap:10 }}>
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+            <span style={{ fontFamily:F, fontSize:14, color:C.textMuted }}>Nenhum pedido em andamento</span>
+          </div>
+        )}
+        {filtered.map((o, i) => (
+          <div key={i} style={{ background:C.surface, borderRadius:16, border:`1px solid ${C.border}`, overflow:'hidden' }}>
+            <div style={{ padding:'14px 16px' }}>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                  <span style={{ fontFamily:'monospace', fontWeight:700, fontSize:14, color:C.textPrimary }}>{o.id}</span>
+                  <div style={{ background: o.status==='cancelados' ? C.redLight : C.greenLight, borderRadius:99, padding:'2px 8px' }}>
+                    <span style={{ fontFamily:F, fontSize:10, fontWeight:700, color: o.status==='cancelados' ? C.terra : C.floresta, textTransform:'capitalize' }}>{o.status}</span>
+                  </div>
+                </div>
+                <span style={{ fontFamily:F, fontSize:12, color:C.textMuted }}>{o.date}</span>
+              </div>
+              <div style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textPrimary, marginBottom:2 }}>Jungle Berry {o.store}</div>
+              <div style={{ fontFamily:F, fontSize:12, color:C.textSecond, marginBottom:6 }}>{o.items} · {o.mode}</div>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                <span style={{ fontFamily:F, fontWeight:800, fontSize:16, color:C.textPrimary }}>{o.value}</span>
+                {o.pts > 0 && (
+                  <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.floresta} strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                    <span style={{ fontFamily:F, fontSize:11, fontWeight:600, color:C.floresta }}>+{o.pts} pts</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {o.status === 'concluídos' && (
+              <div style={{ borderTop:`1px solid ${C.border}`, display:'flex' }}>
+                <div style={{ flex:1, padding:'10px', display:'flex', alignItems:'center', justifyContent:'center', borderRight:`1px solid ${C.border}`, cursor:'pointer' }}>
+                  <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.textSecond }}>Ver detalhes</span>
+                </div>
+                <div
+                  onClick={() => { setReordering(i); setTimeout(()=>setReordering(null),1800); }}
+                  style={{ flex:1, padding:'10px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', background: reordering===i ? C.greenLight : 'transparent', transition:'background 0.3s' }}>
+                  <span style={{ fontFamily:F, fontSize:12, fontWeight:700, color: reordering===i ? C.floresta : C.lightAcai }}>
+                    {reordering===i ? 'Adicionado! ✓' : 'Pedir de novo'}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+        <div style={{ height:20 }} />
+      </div>
+    </div>
+  );
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+// 29 · NOTIFICAÇÕES
+// ═══════════════════════════════════════════════════════════════
+function Screen29Notificacoes() {
+  const [prefs, setPrefs] = React.useState({
+    pedido: true, ofertas: true, clube: false, indicacoes: false,
+  });
+  const toggle = key => setPrefs(p => ({ ...p, [key]: !p[key] }));
+
+  const groups = [
+    {
+      title: 'Pedidos',
+      items: [
+        { key:'pedido', label:'Status do pedido', sub:'Notificação em cada atualização — Recebido, Em preparo, Pronto' },
+      ],
+    },
+    {
+      title: 'Ofertas & Clube',
+      items: [
+        { key:'ofertas',    label:'Ofertas e cupons',    sub:'Promoções, cupons exclusivos e campanhas da semana' },
+        { key:'clube',      label:'Novidades do Clube',  sub:'Atualizações de nível, conquistas e cashback' },
+        { key:'indicacoes', label:'Indicações e bônus',  sub:'Bônus por indicar amigos e recompensas especiais' },
+      ],
+    },
+  ];
+
+  // iOS-style toggle
+  const Toggle = ({ on, onPress }) => (
+    <div onClick={onPress} style={{ width:50, height:28, borderRadius:99, background: on ? C.floresta : C.border, cursor:'pointer', position:'relative', transition:'background 0.25s', flexShrink:0 }}>
+      <div style={{ position:'absolute', top:3, left: on ? 24 : 3, width:22, height:22, borderRadius:'50%', background:'#fff', boxShadow:'0 1px 4px rgba(0,0,0,0.2)', transition:'left 0.25s' }} />
+    </div>
+  );
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <BackHeader title="Notificações" subtitle="Controle o que você quer receber" />
+
+      <div style={{ position:'absolute', top:106, bottom:0, left:0, right:0, overflowY:'auto', padding:'4px 20px 32px', display:'flex', flexDirection:'column', gap:14 }}>
+
+        {/* Push permission status */}
+        <div style={{ background:C.greenLight, borderRadius:14, padding:'12px 14px', display:'flex', alignItems:'center', gap:10, border:'1px solid rgba(105,112,61,0.2)' }}>
+          <div style={{ width:8, height:8, borderRadius:'50%', background:C.floresta, flexShrink:0 }} />
+          <span style={{ fontFamily:F, fontSize:12, fontWeight:600, color:C.floresta }}>
+            Notificações push ativadas no seu iPhone
+          </span>
+        </div>
+
+        {groups.map((g, gi) => (
+          <div key={gi}>
+            <div style={{ fontFamily:F, fontSize:12, fontWeight:700, color:C.textMuted, textTransform:'uppercase', letterSpacing:0.8, marginBottom:8 }}>{g.title}</div>
+            <div style={{ background:C.surface, borderRadius:16, border:'1px solid ' + C.border, overflow:'hidden' }}>
+              {g.items.map((it, ii) => (
+                <div key={ii} style={{ display:'flex', alignItems:'center', gap:14, padding:'14px 16px', borderBottom: ii < g.items.length-1 ? '1px solid ' + C.border : 'none' }}>
+                  <div style={{ flex:1 }}>
+                    <div style={{ fontFamily:F, fontWeight:600, fontSize:15, color:C.textPrimary, marginBottom:2 }}>{it.label}</div>
+                    <div style={{ fontFamily:F, fontSize:12, color:C.textSecond, lineHeight:1.4 }}>{it.sub}</div>
+                  </div>
+                  <Toggle on={prefs[it.key]} onPress={() => toggle(it.key)} />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        {/* OS permission note */}
+        <div style={{ background:C.surface, borderRadius:14, padding:'14px 16px', border:'1px solid ' + C.border, display:'flex', gap:10, alignItems:'flex-start' }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="1.8" strokeLinecap="round" style={{ flexShrink:0, marginTop:1 }}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div>
+            <div style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textPrimary, marginBottom:3 }}>Permissão no sistema</div>
+            <div style={{ fontFamily:F, fontSize:12, color:C.textSecond, lineHeight:1.5 }}>
+              Para desabilitar todas as notificações, acesse Ajustes {'>'} Jungle Berry {'>'} Notificações no seu iPhone.
+            </div>
+          </div>
+        </div>
+
+        <div style={{ height:16 }} />
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 30 · FALE CONOSCO
+// ═══════════════════════════════════════════════════════════════
+function Screen30FaleConosco() {
+  const [subject, setSubject] = React.useState(null);
+  const [sent, setSent] = React.useState(false);
+  const subjects = ['Meu pedido', 'Cupom', 'Minha conta', 'Outro assunto'];
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <BackHeader title="Fale conosco" subtitle="Tempo médio de resposta: 2h" />
+
+      <div style={{ position:'absolute', top:106, bottom:0, left:0, right:0, overflowY:'auto', padding:'4px 20px 32px', display:'flex', flexDirection:'column', gap:14 }}>
+
+        {/* WhatsApp shortcut */}
+        <div style={{ background:'#25D366', borderRadius:16, padding:'14px 16px', display:'flex', alignItems:'center', gap:12, cursor:'pointer' }}>
+          <div style={{ width:40, height:40, borderRadius:12, background:'rgba(255,255,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          </div>
+          <div style={{ flex:1 }}>
+            <div style={{ fontFamily:F, fontWeight:700, fontSize:15, color:'#fff' }}>Falar pelo WhatsApp</div>
+            <div style={{ fontFamily:F, fontSize:12, color:'rgba(255,255,255,0.8)' }}>Atendimento direto, sem fila</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+
+        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ flex:1, height:1, background:C.border }} />
+          <span style={{ fontFamily:F, fontSize:12, color:C.textMuted }}>ou envie uma mensagem</span>
+          <div style={{ flex:1, height:1, background:C.border }} />
+        </div>
+
+        {/* Subject selection */}
+        <div>
+          <div style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textSecond, marginBottom:10 }}>Assunto</div>
+          <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
+            {subjects.map((s, i) => (
+              <div key={i} onClick={() => setSubject(i)} style={{ borderRadius:99, padding:'8px 16px', background: subject===i ? C.medAcai : C.surface, border:'1.5px solid ' + (subject===i ? C.medAcai : C.border), cursor:'pointer', transition:'all 0.2s' }}>
+                <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color: subject===i ? '#F4E6C6' : C.textSecond }}>{s}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Context from last order */}
+        {subject === 0 && (
+          <div style={{ background:C.purpleLight, borderRadius:12, padding:'10px 14px', display:'flex', alignItems:'center', gap:8, border:'1px solid rgba(145,41,66,0.15)' }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.lightAcai} strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span style={{ fontFamily:F, fontSize:12, color:C.medAcai }}>Último pedido #4892 pré-selecionado para contexto</span>
+          </div>
+        )}
+
+        {/* Message */}
+        <div>
+          <div style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textSecond, marginBottom:8 }}>Mensagem</div>
+          <div style={{ background:C.surface, border:'1.5px solid ' + C.border, borderRadius:14, padding:'14px' }}>
+            <textarea placeholder="Descreva sua dúvida ou problema em detalhes..." rows={5} style={{ width:'100%', border:'none', outline:'none', fontFamily:F, fontSize:14, color:C.textPrimary, background:'transparent', resize:'none', lineHeight:1.6 }} />
+          </div>
+        </div>
+
+        {/* Photo attachment */}
+        <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+          <div style={{ background:C.surface, border:'1.5px dashed ' + C.border, borderRadius:12, padding:'10px 16px', display:'flex', alignItems:'center', gap:8, cursor:'pointer' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.textSecond} strokeWidth="1.8" strokeLinecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.textSecond }}>Anexar foto</span>
+          </div>
+          <span style={{ fontFamily:F, fontSize:12, color:C.textMuted }}>opcional · até 5 MB</span>
+        </div>
+
+        {/* Send CTA */}
+        <div onClick={() => { setSent(true); setTimeout(()=>setSent(false), 2000); }}
+          style={{ background: sent ? 'linear-gradient(145deg, #69703D, #4A5020)' : 'linear-gradient(145deg, #D97050, #CF603A)', borderRadius:16, padding:'16px', display:'flex', alignItems:'center', justifyContent:'center', gap:8, boxShadow: sent ? '0 8px 24px rgba(105,112,61,0.35)' : '0 8px 24px rgba(207,96,58,0.35)', cursor:'pointer', transition:'all 0.3s' }}>
+          {sent && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4E6C6" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>}
+          <span style={{ fontFamily:F, fontWeight:800, fontSize:15, color:'#F4E6C6' }}>{sent ? 'Mensagem enviada!' : 'Enviar mensagem'}</span>
+        </div>
+
+        <div style={{ height:16 }} />
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 31 · FAQ / TERMOS / POLÍTICA
+// ═══════════════════════════════════════════════════════════════
+function Screen31FAQ() {
+  const [tab, setTab] = React.useState('FAQ');
+  const [expanded, setExpanded] = React.useState(null);
+  const [search, setSearch] = React.useState('');
+
+  const faqs = [
+    { q:'Como acumulo pontos?', a:'A cada pedido realizado pelo app você ganha pontos com base no valor total. O multiplicador varia por nível: Bronze 1×, Silver 1.2×, Gold 1.5×, Platinum 2×.' },
+    { q:'Quando os pontos expiram?', a:'Os pontos têm validade de 12 meses a partir da data de cada transação. O saldo é recalculado em janela móvel.' },
+    { q:'Como usar um cupom?', a:'Na tela de sacola, insira o código do cupom no campo indicado e toque em "Aplicar". O desconto é aplicado imediatamente.' },
+    { q:'Posso cancelar um pedido?', a:'Sim, enquanto o status for "Recebido" você pode cancelar na tela de acompanhamento. Após iniciar o preparo, o cancelamento precisa ser feito via suporte.' },
+    { q:'Como subir de nível no Clube?', a:'Acumule pontos em pedidos. Bronze parte do zero, Silver exige 1.000 pts, Gold 2.000 pts, e Platinum 5.000 pts — todos medidos nos últimos 12 meses.' },
+    { q:'O cashback tem prazo de validade?', a:'O saldo de cashback expira em 90 dias após ser creditado. Use-o na próxima compra para não perder.' },
+  ];
+
+  const filtered = faqs.filter(f => f.q.toLowerCase().includes(search.toLowerCase()) || f.a.toLowerCase().includes(search.toLowerCase()));
+
+  const termsText = [
+    { h:'1. Aceitação dos Termos', p:'Ao utilizar o aplicativo Jungle Berry, você concorda com estes Termos de Uso. O uso continuado após alterações implica aceitação das novas condições.' },
+    { h:'2. Conta de usuário', p:'Você é responsável pela segurança da sua conta e por todas as atividades realizadas com suas credenciais. Notifique-nos imediatamente em caso de uso não autorizado.' },
+    { h:'3. Pedidos e pagamentos', p:'Os pedidos são processados após confirmação de pagamento pelo gateway. Nos reservamos o direito de cancelar pedidos em casos de indisponibilidade ou suspeita de fraude.' },
+    { h:'4. Programa de fidelidade', p:'Os pontos do Clube Jungle Berry não têm valor monetário e não são transferíveis. As regras do programa podem ser alteradas com aviso de 30 dias.' },
+  ];
+
+  return (
+    <div style={{ width:390, height:844, background:C.bg, fontFamily:F, position:'relative', overflow:'hidden' }}>
+      <StatusBar />
+      <BackHeader title={tab === 'FAQ' ? 'Central de ajuda' : tab === 'Termos' ? 'Termos de Uso' : 'Política de Privacidade'} />
+
+      {/* Tabs */}
+      <div style={{ padding:'0 20px 12px', display:'flex', background:C.surface, borderBottom:'1px solid ' + C.border }}>
+        {['FAQ','Termos','Privacidade'].map(t => (
+          <div key={t} onClick={() => setTab(t)} style={{ flex:1, padding:'10px 4px', textAlign:'center', cursor:'pointer', borderBottom:'2.5px solid ' + (tab===t ? C.lightAcai : 'transparent'), transition:'border-color 0.2s' }}>
+            <span style={{ fontFamily:F, fontSize:13, fontWeight: tab===t ? 700 : 500, color: tab===t ? C.lightAcai : C.textMuted }}>{t}</span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ position:'absolute', top:186, bottom:0, left:0, right:0, overflowY:'auto', padding:'12px 20px 20px' }}>
+
+        {tab === 'FAQ' && (
+          <>
+            {/* Search */}
+            <div style={{ background:C.surface, border:'1.5px solid ' + C.border, borderRadius:12, padding:'11px 14px', display:'flex', alignItems:'center', gap:8, marginBottom:14 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar na central de ajuda..." style={{ border:'none', outline:'none', flex:1, fontFamily:F, fontSize:14, color:C.textPrimary, background:'transparent' }} />
+            </div>
+
+            {/* FAQ accordion */}
+            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+              {filtered.map((f, i) => (
+                <div key={i} style={{ background:C.surface, borderRadius:14, border:'1px solid ' + (expanded===i ? C.purpleLight : C.border), overflow:'hidden', transition:'border-color 0.2s' }}>
+                  <div onClick={() => setExpanded(expanded===i ? null : i)} style={{ padding:'14px 16px', display:'flex', alignItems:'center', gap:12, cursor:'pointer' }}>
+                    <div style={{ flex:1, fontFamily:F, fontWeight:600, fontSize:14, color:C.textPrimary }}>{f.q}</div>
+                    <div style={{ transform: expanded===i ? 'rotate(180deg)' : 'none', transition:'transform 0.25s', color:C.textMuted }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                    </div>
+                  </div>
+                  {expanded===i && (
+                    <div style={{ padding:'0 16px 14px', fontFamily:F, fontSize:13, color:C.textSecond, lineHeight:1.6, borderTop:'1px solid ' + C.border }}>
+                      <div style={{ paddingTop:10 }}>{f.a}</div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {filtered.length === 0 && (
+              <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:10, marginTop:40 }}>
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="1.3" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <span style={{ fontFamily:F, fontSize:14, color:C.textMuted }}>Nenhum resultado encontrado</span>
+              </div>
+            )}
+
+            {/* Support link */}
+            <div style={{ marginTop:20, background:C.purpleLight, borderRadius:14, padding:'14px 16px', display:'flex', alignItems:'center', gap:12, cursor:'pointer', border:'1px solid rgba(145,41,66,0.12)' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={C.lightAcai} strokeWidth="1.8" strokeLinecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <div style={{ flex:1 }}>
+                <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:C.medAcai }}>Não encontrou sua resposta?</div>
+                <div style={{ fontFamily:F, fontSize:12, color:C.lightAcai }}>Fale com nossa equipe de suporte</div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.lightAcai} strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </>
+        )}
+
+        {(tab === 'Termos' || tab === 'Privacidade') && (
+          <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+            <div style={{ fontFamily:F, fontSize:11, color:C.textMuted }}>Última atualização: 01 de maio de 2025</div>
+            {termsText.map((s, i) => (
+              <div key={i}>
+                <div style={{ fontFamily:F, fontWeight:700, fontSize:14, color:C.textPrimary, marginBottom:6 }}>{s.h}</div>
+                <div style={{ fontFamily:F, fontSize:13, color:C.textSecond, lineHeight:1.6 }}>{s.p}</div>
+              </div>
+            ))}
+            <div style={{ background:C.surface, borderRadius:14, padding:'14px 16px', border:'1px solid ' + C.border, display:'flex', alignItems:'center', gap:10 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.textSecond} strokeWidth="1.8" strokeLinecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span style={{ fontFamily:F, fontSize:13, fontWeight:600, color:C.lightAcai, cursor:'pointer' }}>Ver documento completo</span>
+            </div>
+            <div style={{ height:16 }} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Phone Frame ──────────────────────────────────────────────
+function PhoneFrame({ label, children }) {
+  return (
+    <div className="screen-col">
+      <div className="screen-label">{label}</div>
+      <div className="phone-bezel">
+        <div className="dynamic-island" />
+        <div className="btn-right" /><div className="btn-left-1" /><div className="btn-left-2" /><div className="btn-left-3" />
+        <div className="phone-screen">
+          {children}
+          <div className="home-indicator" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  React.useEffect(() => {
+    const el = document.getElementById('canvas');
+    let drag=false, sx, sy, sl, st;
+    el.addEventListener('mousedown', e => { if (['INPUT','BUTTON','LABEL'].includes(e.target.tagName)) return; drag=true; sx=e.pageX-el.offsetLeft; sy=e.pageY-el.offsetTop; sl=el.scrollLeft; st=el.scrollTop; });
+    el.addEventListener('mousemove', e => { if (!drag) return; e.preventDefault(); el.scrollLeft=sl-(e.pageX-el.offsetLeft-sx); el.scrollTop=st-(e.pageY-el.offsetTop-sy); });
+    el.addEventListener('mouseup', ()=>drag=false);
+    el.addEventListener('mouseleave', ()=>drag=false);
+  }, []);
+
+  return (
+    <>
+      <PhoneFrame label="25 · Perfil Principal"><Screen25Perfil /></PhoneFrame>
+      <PhoneFrame label="26 · Dados Pessoais"><Screen26DadosPessoais /></PhoneFrame>
+      <PhoneFrame label="27 · Endereços"><Screen27Enderecos /></PhoneFrame>
+      <PhoneFrame label="28 · Meus Pedidos"><Screen28MeusPedidos /></PhoneFrame>
+      <PhoneFrame label="29 · Notificações"><Screen29Notificacoes /></PhoneFrame>
+      <PhoneFrame label="30 · Fale Conosco"><Screen30FaleConosco /></PhoneFrame>
+      <PhoneFrame label="31 · FAQ / Termos"><Screen31FAQ /></PhoneFrame>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('canvas')).render(<App />);
+</script>
+</body>
+</html>

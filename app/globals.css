@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Cal Sans";
+  src: url("/fonts/CalSans-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* Brand palette */
+  --color-acai-dark: #2B0D16;
+  --color-acai-medium: #511927;
+  --color-acai-light: #912942;
+  --color-sol: #F4E6C6;
+  --color-floresta: #69703D;
+  --color-terra: #CF603A;
+
+  /* Semantic aliases */
+  --color-background: var(--color-acai-dark);
+  --color-foreground: var(--color-sol);
+  --color-primary: var(--color-acai-light);
+  --color-accent: var(--color-terra);
+
+  /* Typography */
+  --font-display: "Cal Sans", system-ui, sans-serif;
+  --font-body: var(--font-inter), "Inter", system-ui, sans-serif;
+
+  /* Spacing scale extras */
+  --radius-brand: 1.25rem;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-acai-dark);
+  color: var(--color-sol);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

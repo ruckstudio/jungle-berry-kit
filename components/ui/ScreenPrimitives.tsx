@@ -234,17 +234,63 @@ export function SocialBtn({ icon, label, onClick }: SocialBtnProps) {
 
 // ─── Nav Tab Bar ─────────────────────────────────────────────────────────────
 
-interface Tab {
-  icon: ReactNode;
-  label: string;
-  active?: boolean;
-}
+type TabId = "home" | "coupons" | "order" | "loyalty" | "profile";
 
 interface TabBarProps {
-  tabs: Tab[];
+  activeTab?: TabId;
 }
 
-export function TabBar({ tabs }: TabBarProps) {
+export function TabBar({ activeTab = "home" }: TabBarProps) {
+  const tabs: { id: TabId; label: string; fab?: boolean; icon: ReactNode }[] = [
+    {
+      id: "home",
+      label: "Home",
+      icon: (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12H3l9-9 9 9h-2" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6" />
+        </svg>
+      ),
+    },
+    {
+      id: "coupons",
+      label: "Cupons",
+      icon: (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 15l6-6" /><circle cx="9.5" cy="9.5" r="0.5" fill="currentColor" /><circle cx="14.5" cy="14.5" r="0.5" fill="currentColor" />
+          <path d="M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1a1 1 0 0 0 0 2v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-1a1 1 0 0 0 0-2z" />
+        </svg>
+      ),
+    },
+    {
+      id: "order",
+      label: "Pedido",
+      fab: true,
+      icon: (
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" /><line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+      ),
+    },
+    {
+      id: "loyalty",
+      label: "Clube",
+      icon: (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z" />
+        </svg>
+      ),
+    },
+    {
+      id: "profile",
+      label: "Perfil",
+      icon: (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+        </svg>
+      ),
+    },
+  ];
+
   return (
     <div
       style={{
@@ -252,40 +298,31 @@ export function TabBar({ tabs }: TabBarProps) {
         bottom: 0,
         left: 0,
         right: 0,
-        height: 83,
         background: C.surface,
         borderTop: `1px solid ${C.border}`,
+        paddingBottom: 28,
         display: "flex",
-        alignItems: "flex-start",
-        paddingTop: 10,
+        alignItems: "center",
+        justifyContent: "space-around",
         zIndex: 100,
       }}
     >
-      {tabs.map(({ icon, label, active }, i) => (
-        <div
-          key={i}
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 4,
-            cursor: "pointer",
-          }}
-        >
-          <div style={{ color: active ? C.acaiLight : C.textMuted }}>{icon}</div>
-          <span
-            style={{
-              fontFamily: F,
-              fontSize: 10,
-              fontWeight: active ? 700 : 500,
-              color: active ? C.acaiLight : C.textMuted,
-            }}
-          >
-            {label}
-          </span>
-        </div>
-      ))}
+      {tabs.map(t => {
+        if (t.fab) return (
+          <div key={t.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: -22 }}>
+            <div style={{ width: 56, height: 56, borderRadius: 18, background: "linear-gradient(145deg, #D97050, #CF603A)", display: "flex", alignItems: "center", justifyContent: "center", color: "#F4E6C6", boxShadow: "0 8px 24px rgba(207,96,58,0.45)" }}>{t.icon}</div>
+            <span style={{ fontFamily: F, fontSize: 10, fontWeight: 600, color: C.terra, marginTop: 4 }}>Pedido</span>
+          </div>
+        );
+        const active = activeTab === t.id;
+        return (
+          <div key={t.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 10, gap: 3, color: active ? C.acaiMedium : C.textMuted }}>
+            {t.icon}
+            <span style={{ fontFamily: F, fontSize: 10, fontWeight: active ? 700 : 500 }}>{t.label}</span>
+            {active && <div style={{ width: 4, height: 4, borderRadius: "50%", background: C.acaiMedium, marginTop: -2 }} />}
+          </div>
+        );
+      })}
     </div>
   );
 }
